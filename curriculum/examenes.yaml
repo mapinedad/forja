@@ -1,0 +1,163 @@
+# Competencias oficiales, PARAFRASEADAS en español.
+# Fuentes consultadas el 2026-12-23:
+#   CKA/CKAD/CKS: páginas de certificación de Linux Foundation (exámenes basados en Kubernetes v1.37)
+#     https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/
+#     https://training.linuxfoundation.org/certification/certified-Kubernetes-application-developer-ckad/
+#     https://training.linuxfoundation.org/certification/certified-Kubernetes-security-specialist/
+#     Temario abierto CNCF (CC BY 4.0): https://github.com/cncf/curriculum
+#   Terraform Associate 004 (evalúa Terraform 1.12):
+#     https://developer.hashicorp.com/certifications/terraform-associate
+examenes:
+  CKA:
+    version: "Kubernetes v1.37"
+    dominios:
+      CA: { nombre: "Arquitectura, instalación y configuración del clúster", peso: 25 }
+      WS: { nombre: "Cargas de trabajo y planificación", peso: 15 }
+      SN: { nombre: "Servicios y redes", peso: 20 }
+      ST: { nombre: "Almacenamiento", peso: 10 }
+      TS: { nombre: "Resolución de problemas", peso: 30 }
+    competencias:
+      CKA-CA-1: "Gestionar RBAC"
+      CKA-CA-2: "Preparar la infraestructura para instalar un clúster"
+      CKA-CA-3: "Crear y gestionar clústeres con kubeadm"
+      CKA-CA-4: "Gestionar el ciclo de vida del clúster"
+      CKA-CA-5: "Implementar un plano de control en alta disponibilidad"
+      CKA-CA-6: "Instalar componentes del clúster con Helm y Kustomize"
+      CKA-CA-7: "Entender las interfaces de extensión (CNI, CSI, CRI)"
+      CKA-CA-8: "Entender CRDs e instalar y configurar operadores"
+      CKA-WS-1: "Despliegues, actualizaciones progresivas y rollback"
+      CKA-WS-2: "ConfigMaps y Secrets para configurar aplicaciones"
+      CKA-WS-3: "Autoescalado de cargas de trabajo"
+      CKA-WS-4: "Primitivas para despliegues robustos y autorreparables"
+      CKA-WS-5: "Admisión y planificación de Pods (límites, afinidad de nodo, etc.)"
+      CKA-SN-1: "Conectividad entre Pods"
+      CKA-SN-2: "Definir y aplicar NetworkPolicies"
+      CKA-SN-3: "Servicios ClusterIP, NodePort, LoadBalancer y endpoints"
+      CKA-SN-4: "Gateway API para tráfico de entrada"
+      CKA-SN-5: "Controladores y recursos Ingress"
+      CKA-SN-6: "Entender y usar CoreDNS"
+      CKA-ST-1: "StorageClasses y aprovisionamiento dinámico"
+      CKA-ST-2: "Tipos de volumen, modos de acceso y políticas de reclamación"
+      CKA-ST-3: "Gestionar PV y PVC"
+      CKA-TS-1: "Diagnosticar clústeres y nodos"
+      CKA-TS-2: "Diagnosticar componentes del clúster"
+      CKA-TS-3: "Monitorizar uso de recursos del clúster y aplicaciones"
+      CKA-TS-4: "Gestionar y evaluar flujos de salida de contenedores (logs)"
+      CKA-TS-5: "Diagnosticar servicios y redes"
+  CKAD:
+    version: "Kubernetes v1.37"
+    dominios:
+      ADB: { nombre: "Diseño y construcción de aplicaciones", peso: 20 }
+      ADP: { nombre: "Despliegue de aplicaciones", peso: 20 }
+      AOM: { nombre: "Observabilidad y mantenimiento", peso: 15 }
+      AEC: { nombre: "Entorno, configuración y seguridad", peso: 25 }
+      SNW: { nombre: "Servicios y redes", peso: 20 }
+    competencias:
+      CKAD-ADB-1: "Definir, construir y modificar imágenes de contenedor"
+      CKAD-ADB-2: "Elegir el recurso de carga adecuado (Deployment, DaemonSet, CronJob...)"
+      CKAD-ADB-3: "Patrones de Pod multicontenedor (sidecar, init y otros)"
+      CKAD-ADB-4: "Volúmenes persistentes y efímeros"
+      CKAD-ADP-1: "Estrategias de despliegue (blue/green, canary) con primitivas de Kubernetes"
+      CKAD-ADP-2: "Deployments y actualizaciones progresivas"
+      CKAD-ADP-3: "Desplegar paquetes existentes con Helm"
+      CKAD-ADP-4: "Kustomize"
+      CKAD-AOM-1: "Deprecaciones de API"
+      CKAD-AOM-2: "Sondas y chequeos de salud"
+      CKAD-AOM-3: "Herramientas CLI para monitorizar aplicaciones"
+      CKAD-AOM-4: "Logs de contenedores"
+      CKAD-AOM-5: "Depuración en Kubernetes"
+      CKAD-AEC-1: "Recursos que extienden Kubernetes (CRD, operadores)"
+      CKAD-AEC-2: "Autenticación, autorización y control de admisión"
+      CKAD-AEC-3: "Requests, limits y cuotas"
+      CKAD-AEC-4: "ConfigMaps"
+      CKAD-AEC-5: "Crear y consumir Secrets"
+      CKAD-AEC-6: "ServiceAccounts"
+      CKAD-AEC-7: "Seguridad de aplicaciones (securityContext, capabilities)"
+      CKAD-SNW-1: "NetworkPolicies básicas"
+      CKAD-SNW-2: "Exponer y diagnosticar acceso a aplicaciones con Services"
+      CKAD-SNW-3: "Reglas de Ingress"
+  CKS:
+    version: "Kubernetes v1.37"
+    dominios:
+      SET: { nombre: "Configuración del clúster", peso: 15 }
+      HAR: { nombre: "Endurecimiento del clúster", peso: 15 }
+      SYS: { nombre: "Endurecimiento del sistema", peso: 10 }
+      MIC: { nombre: "Minimizar vulnerabilidades de microservicios", peso: 20 }
+      SUP: { nombre: "Seguridad de la cadena de suministro", peso: 20 }
+      RUN: { nombre: "Monitorización, logging y seguridad en ejecución", peso: 20 }
+    competencias:
+      CKS-SET-1: "NetworkPolicies para restringir acceso a nivel de clúster"
+      CKS-SET-2: "Benchmark CIS para revisar componentes (etcd, kubelet, kubedns, kubeapi)"
+      CKS-SET-3: "Ingress con TLS"
+      CKS-SET-4: "Proteger metadatos y endpoints de nodos"
+      CKS-SET-5: "Verificar binarios de la plataforma antes de desplegar"
+      CKS-HAR-1: "RBAC para minimizar exposición"
+      CKS-HAR-2: "Cuidado con ServiceAccounts (desactivar default, mínimo privilegio)"
+      CKS-HAR-3: "Restringir acceso a la API de Kubernetes"
+      CKS-HAR-4: "Actualizar Kubernetes para evitar vulnerabilidades"
+      CKS-SYS-1: "Minimizar la huella del SO anfitrión"
+      CKS-SYS-2: "Identidad y acceso de mínimo privilegio"
+      CKS-SYS-3: "Minimizar el acceso externo a la red"
+      CKS-SYS-4: "Herramientas de endurecimiento del kernel (AppArmor, seccomp)"
+      CKS-MIC-1: "Pod Security Standards apropiados"
+      CKS-MIC-2: "Gestionar Secrets de Kubernetes"
+      CKS-MIC-3: "Técnicas de aislamiento (multi-tenancy, contenedores sandbox)"
+      CKS-MIC-4: "Cifrado Pod a Pod (Cilium, Istio)"
+      CKS-SUP-1: "Minimizar la imagen base"
+      CKS-SUP-2: "Entender la cadena de suministro (SBOM, CI/CD, repositorios de artefactos)"
+      CKS-SUP-3: "Asegurar la cadena (registros permitidos, firmar y validar artefactos)"
+      CKS-SUP-4: "Análisis estático de cargas e imágenes (Kubesec, KubeLinter)"
+      CKS-RUN-1: "Análisis de comportamiento para detectar actividad maliciosa"
+      CKS-RUN-2: "Detectar amenazas en infraestructura, apps, redes, datos, usuarios y cargas"
+      CKS-RUN-3: "Investigar fases de ataque y actores maliciosos"
+      CKS-RUN-4: "Inmutabilidad de contenedores en ejecución"
+      CKS-RUN-5: "Logs de auditoría de Kubernetes para monitorizar acceso"
+  TA:
+    version: "Terraform Associate 004 (Terraform 1.12)"
+    dominios:
+      "1": { nombre: "IaC con Terraform" }
+      "2": { nombre: "Fundamentos de Terraform" }
+      "3": { nombre: "Flujo de trabajo principal" }
+      "4": { nombre: "Configuración" }
+      "5": { nombre: "Módulos" }
+      "6": { nombre: "Gestión de estado" }
+      "7": { nombre: "Mantenimiento de infraestructura" }
+      "8": { nombre: "HCP Terraform" }
+    competencias:
+      TA-1a: "Qué es IaC"
+      TA-1b: "Ventajas de los patrones IaC"
+      TA-1c: "Flujos multicloud, híbridos y agnósticos de servicio"
+      TA-2a: "Instalar y versionar proveedores"
+      TA-2b: "Cómo funcionan los proveedores"
+      TA-2c: "Configurar múltiples proveedores"
+      TA-2d: "Uso y gestión del estado"
+      TA-3a: "El flujo de trabajo de Terraform"
+      TA-3b: "Inicializar un directorio"
+      TA-3c: "Validar configuración"
+      TA-3d: "Generar y revisar planes"
+      TA-3e: "Aplicar cambios"
+      TA-3f: "Destruir infraestructura"
+      TA-3g: "Formato y estilo"
+      TA-4a: "Bloques resource vs data"
+      TA-4b: "Atributos y referencias entre recursos"
+      TA-4c: "Variables y outputs"
+      TA-4d: "Tipos complejos"
+      TA-4e: "Expresiones y funciones"
+      TA-4f: "Dependencias"
+      TA-4g: "Condiciones personalizadas"
+      TA-4h: "Datos sensibles, incluido Vault"
+      TA-5a: "Orígenes de módulos"
+      TA-5b: "Alcance de variables en módulos"
+      TA-5c: "Usar módulos"
+      TA-5d: "Versiones de módulos"
+      TA-6a: "Backend local"
+      TA-6b: "Bloqueo de estado"
+      TA-6c: "Estado remoto con bloque backend"
+      TA-6d: "Deriva y estado"
+      TA-7a: "Importar infraestructura existente"
+      TA-7b: "Inspeccionar estado con la CLI"
+      TA-7c: "Logging detallado"
+      TA-8a: "Crear infraestructura con HCP Terraform"
+      TA-8b: "Colaboración y gobernanza en HCP Terraform"
+      TA-8c: "Workspaces y proyectos de HCP Terraform"
+      TA-8d: "Integraciones de HCP Terraform"
