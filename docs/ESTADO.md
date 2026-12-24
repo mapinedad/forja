@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 **Fase actual:** 0, diseño. **Entregada; pendiente de aprobación.**
-**Última actualización:** 2026-12-23
+**Última actualización:** 2026-12-24
 
 ## Decisiones tomadas
 | ID | Decisión | Fecha |
@@ -16,6 +16,7 @@
 | D8 | **kind por defecto** (fidelidad kubeadm para CKA y CKS); k3d como modo ligero opcional. *Cambia la recomendación inicial de k3d* | 2026-12-23 (propuesta) |
 | D9 | Sondas como lista cerrada de comandos de solo lectura con argv fijo; el emulador produce el mismo JSON | 2026-12-23 (propuesta) |
 | D10 | Clúster fijado en Kubernetes 1.37.0, la versión de los exámenes | 2026-12-23 (propuesta) |
+| D11 | Nombre definitivo: **Forja** | 2026-12-24 |
 
 ## Hecho
 - Verificación de temarios: CKA, CKAD y CKS (v1.37) y Terraform Associate 004 (Terraform 1.12).
@@ -28,13 +29,15 @@
 ## Pendiente (bloqueante para la fase 1)
 - Aprobación de la fase 0.
 - `owner/repo` de GitHub.
-- Acceso de red a `proxy.golang.org` y `sum.golang.org` desde este entorno (o aceptar dependencias vendorizadas vía git).
-- Licencia del contenido y nombre definitivo.
+- Confirmar Apache-2.0 para el contenido y el titular del copyright en NOTICE.
 
 ## Pendiente (no bloqueante)
 - Verificar en la fase 1: los nombres de las variables de entorno de Codespaces para la validación de Origin, la versión exacta de la feature `docker-in-docker`, las herramientas de seguridad de la CI y la compresión que aplica GitHub Pages.
 - Comprobación automática de los enlaces de la matriz (lychee u otra herramienta) en la CI.
 - 9 conceptos sin laboratorio viable: ver `MATRIZ-COBERTURA.md`.
+
+## Resuelto el 2026-12-24
+- `proxy.golang.org` y `sum.golang.org` accesibles (HTTP 200 verificado).
 
 ## Limitaciones conocidas
 - En este entorno no hay daemon de Docker: las pruebas reales solo corren en Actions.

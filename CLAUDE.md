@@ -25,7 +25,7 @@ Juego open source (Apache-2.0) para aprender Docker, Kubernetes, Helm, OpenTofu/
 
 ## Entorno conocido (sesión de diseño)
 - Go 1.27.5 y Node 22 disponibles. Cliente de Docker sin daemon.
-- `proxy.golang.org` bloqueado (403); `git` contra github.com funciona; npm y PyPI funcionan.
+- `proxy.golang.org` y `sum.golang.org` accesibles desde el 2026-12-24; `git` contra github.com, npm y PyPI funcionan.
 
 ## Idioma
 Español primero: código con identificadores en inglés o español de forma consistente por paquete, y documentación y contenido en español.
