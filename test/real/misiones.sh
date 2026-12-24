@@ -25,6 +25,8 @@ for yaml in missions/*/*/mision.yaml; do
     bash "$dir/solucion/$caso.sh"
     if [ "$caso" = correcta ]; then
       "$FORJA" captura "$id" "$DIR_GOLDEN/$id"
+      # Medición para declarar requisitos reales de cada misión (CPU/RAM del nodo kind o del contenedor).
+      docker stats --no-stream --format 'MEDICION {{.Name}} cpu={{.CPUPerc}} mem={{.MemUsage}}' $(docker ps -q) || true
       esperar_codigo 0 "$FORJA" check "$id"
     else
       esperar_codigo 1 "$FORJA" check "$id"
