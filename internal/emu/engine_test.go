@@ -252,3 +252,25 @@ func FuzzExec(f *testing.F) {
 		_ = s.Exec(line)
 	})
 }
+
+// Un manifiesto adversario (cabe en el límite de 256 KiB) no debe agotar la memoria del Worker.
+func TestApplyAdversario(t *testing.T) {
+	s := NuevaSesion(catalogo(t), 1, t0)
+	for nombre, y := range map[string]string{
+		"claves":      "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: x\n" + strings.Repeat("k: v\n", 40000),
+		"profundidad": strings.Repeat("[", 50000) + strings.Repeat("]", 50000),
+		"alias":       "a: &a [x,x,x,x,x,x,x,x,x]\nb: &b [*a,*a,*a,*a,*a,*a,*a,*a,*a]\nc: [*b,*b,*b,*b,*b,*b,*b,*b,*b]\n",
+	} {
+		if len(y) > 256<<10 {
+			y = y[:256<<10]
+		}
+		if err := s.FS.Write("x.yaml", []byte(y)); err != nil {
+			t.Fatal(err)
+		}
+		t1 := time.Now()
+		sal := s.Exec("kubectl apply -f x.yaml")
+		if sal.Code == 0 || time.Since(t1) > time.Second {
+			t.Errorf("%s: code=%d en %v: %s", nombre, sal.Code, time.Since(t1), sal.Out)
+		}
+	}
+}

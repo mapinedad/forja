@@ -77,6 +77,9 @@ func FuzzImportar(f *testing.F) {
 	f.Add(`{"formato":"forja-progreso","version":1,"xp":0,"misiones":{}}`)
 	c, _ := mission.LoadFS(missions.FS)
 	f.Fuzz(func(t *testing.T, s string) {
+		if len(s) > 4096 { // ver la nota de FuzzParse: la entrada grande la cubre TestImportarRechaza
+			return
+		}
 		_, _ = Importar([]byte(s), c)
 	})
 }

@@ -41,6 +41,7 @@ fuzz:
 	go test -run='^$$' -fuzz=FuzzExec -fuzztime=$(FUZZTIME) ./internal/emu
 	go test -run='^$$' -fuzz=FuzzServidor -fuzztime=$(FUZZTIME) ./internal/server
 	go test -run='^$$' -fuzz=FuzzRingBuffer -fuzztime=$(FUZZTIME) ./internal/limits
+	go test -run='^$$' -fuzz=FuzzValidar -fuzztime=$(FUZZTIME) ./internal/yamlseguro
 
 matriz:
 	go run ./cmd/forja-matriz

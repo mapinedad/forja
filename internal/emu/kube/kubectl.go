@@ -16,6 +16,7 @@ import (
 
 	"github.com/mapinedad/forja/internal/emu/sim"
 	"github.com/mapinedad/forja/internal/limits"
+	"github.com/mapinedad/forja/internal/yamlseguro"
 )
 
 // Resultado de un comando.
@@ -640,6 +641,9 @@ func (k *Cluster) apply(f *sim.Flags, ns string, leer LeerArchivo) Resultado {
 	}
 	if len(data) > limits.MaxArchivoVirtual {
 		return fallo("error: archivo demasiado grande")
+	}
+	if err := yamlseguro.Validar(data, yamlseguro.Limites{Nodos: 20000, Profundidad: 32, Claves: 256, Documentos: 50}); err != nil {
+		return fallo("error: error parsing %s: [emulador] %v", path, err)
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	var b strings.Builder

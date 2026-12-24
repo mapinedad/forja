@@ -17,6 +17,7 @@ import (
 
 	"github.com/mapinedad/forja/internal/check"
 	"github.com/mapinedad/forja/internal/limits"
+	"github.com/mapinedad/forja/internal/yamlseguro"
 )
 
 const APIVersion = "forja/v1alpha1"
@@ -132,6 +133,12 @@ func Parse(yamlData, mdData []byte) (*Mision, error) {
 	if len(mdData) > limits.MaxMarkdown {
 		return nil, fmt.Errorf("es.md supera %d bytes", limits.MaxMarkdown)
 	}
+	// Primero se analiza la estructura (árbol de nodos, sin resolver campos) y se aplican límites.
+	// Decodificar directamente un YAML adversario dentro de 64 KiB (p. ej. miles de claves) puede
+	// agotar la memoria en go-yaml: encontrado con fuzzing en la fase 1 (TestParseAdversarial).
+	if err := rejectTags(yamlData); err != nil {
+		return nil, err
+	}
 	dec := yaml.NewDecoder(bytes.NewReader(yamlData))
 	dec.KnownFields(true)
 	var m Mision
@@ -141,9 +148,6 @@ func Parse(yamlData, mdData []byte) (*Mision, error) {
 	var extra any
 	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
 		return nil, fmt.Errorf("mision.yaml: debe contener un único documento")
-	}
-	if err := rejectTags(yamlData); err != nil {
-		return nil, err
 	}
 	secs, err := ParseSecciones(string(mdData))
 	if err != nil {
@@ -156,28 +160,12 @@ func Parse(yamlData, mdData []byte) (*Mision, error) {
 	return &m, nil
 }
 
-// rejectTags prohíbe etiquetas YAML explícitas (!!python, !custom...) y anclas/alias.
+// rejectTags aplica los límites estructurales a mision.yaml antes de decodificarlo.
 func rejectTags(data []byte) error {
-	var n yaml.Node
-	if err := yaml.Unmarshal(data, &n); err != nil {
-		return err
+	if err := yamlseguro.Validar(data, yamlseguro.Limites{Nodos: 4000, Profundidad: 24, Claves: 64, Documentos: 1}); err != nil {
+		return fmt.Errorf("mision.yaml: %w", err)
 	}
-	var walk func(*yaml.Node) error
-	walk = func(x *yaml.Node) error {
-		if x.Kind == yaml.AliasNode || x.Anchor != "" {
-			return fmt.Errorf("mision.yaml: anclas y alias no están permitidos")
-		}
-		if x.Style&yaml.TaggedStyle != 0 {
-			return fmt.Errorf("mision.yaml: etiquetas YAML explícitas no están permitidas (%s)", x.Tag)
-		}
-		for _, c := range x.Content {
-			if err := walk(c); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-	return walk(&n)
+	return nil
 }
 
 func (m *Mision) validate() error {

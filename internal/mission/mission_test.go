@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"go.yaml.in/yaml/v3"
@@ -122,10 +123,37 @@ func TestRechazaContenidoMalicioso(t *testing.T) {
 	}
 }
 
+// La instrumentación de cobertura del fuzzer hace que go-yaml sea muy lento con entradas de
+// varios KB (unas pocas ejecuciones por segundo). Se limita la entrada a 1 KiB para que el fuzzing
+// sea efectivo; la resistencia con entradas grandes y adversarias la cubre TestParseAdversarial.
 func FuzzParse(f *testing.F) {
-	f.Add(base(), md)
+	f.Add("apiVersion: forja/v1alpha1\nkind: Mision\nid: x\nnivel: 1\nvalidacion:\n  - sonda: docker.contenedor\n    afirmar: [{ruta: a, igual: 1}]\n", md)
 	f.Add("id: x", "## Reto\n")
 	f.Fuzz(func(t *testing.T, y, m string) {
+		if len(y) > 1024 || len(m) > 4096 {
+			return
+		}
 		_, _ = mission.Parse([]byte(y), []byte(m))
 	})
+}
+
+// Entradas grandes y patológicas (hasta el límite de 64 KiB) deben procesarse rápido.
+func TestParseAdversarial(t *testing.T) {
+	casos := map[string]string{
+		"anidación profunda": strings.Repeat("a:\n"+strings.Repeat(" ", 0), 1) + strings.Repeat("[", 10000) + strings.Repeat("]", 10000),
+		"muchas claves":      strings.Repeat("k: v\n", 12000),
+		"escalar enorme":     "titulo: " + strings.Repeat("x", 60000),
+		"lista enorme":       "conceptos: [" + strings.Repeat("D-001,", 9000) + "]",
+		"alias en cadena":    "a: &a [x]\nb: &b [*a,*a,*a,*a,*a,*a,*a,*a]\nc: &c [*b,*b,*b,*b,*b,*b,*b,*b]\nd: [*c,*c,*c,*c,*c,*c,*c,*c]\n",
+	}
+	for nombre, y := range casos {
+		if len(y) > 64<<10 {
+			y = y[:64<<10]
+		}
+		t0 := time.Now()
+		_, _ = mission.Parse([]byte(y), []byte(md))
+		if d := time.Since(t0); d > 500*time.Millisecond {
+			t.Errorf("%s: %v (máximo 500 ms)", nombre, d)
+		}
+	}
 }

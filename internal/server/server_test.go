@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -164,4 +165,34 @@ func FuzzServidor(f *testing.F) {
 			t.Fatalf("200 sin token válido: %s %s", method, path)
 		}
 	})
+}
+
+// Presupuesto: el servidor no debe superar 100 MB ni crecer sin control bajo carga.
+func TestEstresMemoria(t *testing.T) {
+	if testing.Short() {
+		t.Skip("estrés omitido en -short")
+	}
+	s, _ := srv(t)
+	var ms runtime.MemStats
+	carga := func(n int) {
+		for i := 0; i < n; i++ {
+			do(s, "POST", "/api/misiones/docker-001-primer-contenedor/check", "127.0.0.1:8800", "http://127.0.0.1:8800", "Bearer "+tok, "")
+			do(s, "PUT", "/api/progreso", "127.0.0.1:8800", "http://127.0.0.1:8800", "Bearer "+tok, strings.Repeat("x", 10<<10))
+			do(s, "GET", "/api/misiones", "evil:1", "", "", "")
+		}
+	}
+	carga(5000)
+	runtime.GC()
+	runtime.ReadMemStats(&ms)
+	mitad := ms.HeapAlloc
+	carga(5000)
+	runtime.GC()
+	runtime.ReadMemStats(&ms)
+	t.Logf("heap mitad=%.1f MB fin=%.1f MB sys=%.1f MB", float64(mitad)/1e6, float64(ms.HeapAlloc)/1e6, float64(ms.Sys)/1e6)
+	if ms.Sys > 100<<20 {
+		t.Fatalf("Sys=%d supera 100 MB", ms.Sys)
+	}
+	if float64(ms.HeapAlloc) > float64(mitad)*1.1+1<<20 {
+		t.Fatalf("el heap crece: %d → %d", mitad, ms.HeapAlloc)
+	}
 }
