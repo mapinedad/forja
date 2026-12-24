@@ -1,0 +1,88 @@
+name: ci
+on:
+  push:
+    branches: [main, "fase-*"]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod, cache: true }
+      - name: vet y garantía de que el WASM no depende de os/exec ni net
+        run: make vet
+      - name: pruebas unitarias e integración (incluye golden emulador vs real)
+        run: go test -count=1 ./...
+      - name: detector de carreras
+        run: make test-race
+      - name: fuzzing corto (30 s por objetivo)
+        run: make fuzz FUZZTIME=30s
+      - name: matriz de cobertura al día
+        run: make matriz-check
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod, cache: true }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "lts/*", cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: make wasm
+      - working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm run test:unit
+          npm run build
+          npm run presupuesto
+          npm run licencias
+      - name: e2e (Playwright + Chromium)
+        working-directory: web
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: playwright-resultados, path: web/test-results, retention-days: 7 }
+  multiplataforma:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod, cache: true }
+      - name: compila el CLI y ejecuta las pruebas unitarias (sin Docker ni kind)
+        shell: bash
+        run: |
+          go build -o bin/forja ./cmd/forja
+          go test -short -count=1 ./internal/... ./cmd/...
+          ./bin/forja list
+  workflows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod, cache: false }
+      - name: actionlint y zizmor
+        run: |
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          pipx run zizmor==1.33.1 --min-severity medium .github/workflows
+        env:
+          GH_TOKEN: ${{ github.token }}

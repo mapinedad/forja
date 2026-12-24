@@ -1,0 +1,465 @@
+// Package mission carga y valida misiones. Las misiones son contenido NO confiable
+// (modelo de amenazas T3, T4, T5): decodificación estricta, límites de tamaño y reglas cerradas.
+package mission
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"path"
+	"regexp"
+	"sort"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/mapinedad/forja/internal/check"
+	"github.com/mapinedad/forja/internal/limits"
+)
+
+const APIVersion = "forja/v1alpha1"
+
+// Modos válidos.
+const (
+	ModoEmulado    = "emulado"
+	ModoCodespaces = "codespaces"
+	ModoLocal      = "local"
+)
+
+// Sondas permitidas (lista cerrada; ver internal/probe).
+const (
+	SondaDockerContenedor = "docker.contenedor"
+	SondaKubeObjeto       = "kube.objeto"
+)
+
+var (
+	reID        = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+	reDNS1123   = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$`)
+	reContName  = regexp.MustCompile(`^forja-[a-z0-9]([-a-z0-9]{0,40}[a-z0-9])?$`)
+	reConcepto  = regexp.MustCompile(`^[A-Z]-[0-9]{3}$`)
+	reDigest    = regexp.MustCompile(`^sha256:[a-f0-9]{64}$`)
+	reImageRef  = regexp.MustCompile(`^[a-z0-9]+([._/-][a-z0-9]+)*(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?$`)
+	rutas       = map[string]bool{"prereq": true, "docker": true, "kubernetes": true, "helm": true, "iac": true, "ansible": true, "cicd": true, "obs": true, "seguridad": true, "proyectos": true}
+	modos       = map[string]bool{ModoEmulado: true, ModoCodespaces: true, ModoLocal: true}
+	tiposKube   = map[string]bool{"deployment": true, "namespace": true, "pod": true, "service": true, "replicaset": true}
+	herramienta = map[string]bool{"docker": true, "kind": true, "kubectl": true}
+	seccionesMD = []string{"Caso real", "Concepto", "Reto", "Solución explicada", "Errores comunes"}
+)
+
+// Mision es el contenido declarativo de una misión.
+type Mision struct {
+	APIVersion    string       `yaml:"apiVersion" json:"apiVersion"`
+	Kind          string       `yaml:"kind" json:"kind"`
+	ID            string       `yaml:"id" json:"id"`
+	Ruta          string       `yaml:"ruta" json:"ruta"`
+	Nivel         int          `yaml:"nivel" json:"nivel"`
+	Titulo        string       `yaml:"titulo" json:"titulo"`
+	Resumen       string       `yaml:"resumen" json:"resumen"`
+	Conceptos     []string     `yaml:"conceptos" json:"conceptos"`
+	Prerequisitos []string     `yaml:"prerequisitos" json:"prerequisitos"`
+	Modos         []string     `yaml:"modos" json:"modos"`
+	XP            int          `yaml:"xp" json:"xp"`
+	DuracionMin   int          `yaml:"duracion_min" json:"duracion_min"`
+	Requisitos    Requisitos   `yaml:"requisitos" json:"requisitos"`
+	Imagenes      []Imagen     `yaml:"imagenes" json:"imagenes"`
+	Escenario     Escenario    `yaml:"escenario" json:"escenario"`
+	Validacion    []Validacion `yaml:"validacion" json:"validacion"`
+	Pistas        []string     `yaml:"pistas" json:"pistas"`
+	Pruebas       Pruebas      `yaml:"pruebas" json:"pruebas"`
+
+	// Contenido cargado de es.md (no viene del YAML).
+	Secciones map[string]string `yaml:"-" json:"secciones"`
+	compiled  [][]*check.Compilada
+}
+
+type Requisitos struct {
+	CPU          int      `yaml:"cpu" json:"cpu"`
+	RAMMB        int      `yaml:"ram_mb" json:"ram_mb"`
+	DiscoMB      int      `yaml:"disco_mb" json:"disco_mb"`
+	Herramientas []string `yaml:"herramientas" json:"herramientas"`
+	Cluster      bool     `yaml:"cluster" json:"cluster"`
+}
+
+type Imagen struct {
+	Ref    string `yaml:"ref" json:"ref"`
+	Digest string `yaml:"digest" json:"digest"`
+}
+
+type Escenario struct {
+	Namespace string  `yaml:"namespace,omitempty" json:"namespace,omitempty"`
+	PSA       string  `yaml:"psa,omitempty" json:"psa,omitempty"`
+	Limpiar   Limpiar `yaml:"limpiar" json:"limpiar"`
+}
+
+type Limpiar struct {
+	Contenedores []string `yaml:"contenedores,omitempty" json:"contenedores,omitempty"`
+}
+
+// Validacion aplica afirmaciones al resultado de una sonda.
+type Validacion struct {
+	Sonda     string             `yaml:"sonda" json:"sonda"`
+	Nombre    string             `yaml:"nombre" json:"nombre"`
+	Tipo      string             `yaml:"tipo,omitempty" json:"tipo,omitempty"`
+	Namespace string             `yaml:"namespace,omitempty" json:"namespace,omitempty"`
+	Afirmar   []check.Afirmacion `yaml:"afirmar" json:"afirmar"`
+}
+
+type Pruebas struct {
+	Correcta   string `yaml:"correcta" json:"correcta"`
+	Incorrecta string `yaml:"incorrecta" json:"incorrecta"`
+}
+
+// Compiladas devuelve las afirmaciones compiladas de la validación i.
+func (m *Mision) Compiladas(i int) []*check.Compilada { return m.compiled[i] }
+
+// TieneModo indica si la misión soporta el modo.
+func (m *Mision) TieneModo(modo string) bool {
+	for _, x := range m.Modos {
+		if x == modo {
+			return true
+		}
+	}
+	return false
+}
+
+// Parse decodifica y valida un mision.yaml y su es.md.
+func Parse(yamlData, mdData []byte) (*Mision, error) {
+	if len(yamlData) > limits.MaxMision {
+		return nil, fmt.Errorf("mision.yaml supera %d bytes", limits.MaxMision)
+	}
+	if len(mdData) > limits.MaxMarkdown {
+		return nil, fmt.Errorf("es.md supera %d bytes", limits.MaxMarkdown)
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(yamlData))
+	dec.KnownFields(true)
+	var m Mision
+	if err := dec.Decode(&m); err != nil {
+		return nil, fmt.Errorf("mision.yaml: %w", err)
+	}
+	var extra any
+	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
+		return nil, fmt.Errorf("mision.yaml: debe contener un único documento")
+	}
+	if err := rejectTags(yamlData); err != nil {
+		return nil, err
+	}
+	secs, err := ParseSecciones(string(mdData))
+	if err != nil {
+		return nil, err
+	}
+	m.Secciones = secs
+	if err := m.validate(); err != nil {
+		return nil, fmt.Errorf("misión %q: %w", m.ID, err)
+	}
+	return &m, nil
+}
+
+// rejectTags prohíbe etiquetas YAML explícitas (!!python, !custom...) y anclas/alias.
+func rejectTags(data []byte) error {
+	var n yaml.Node
+	if err := yaml.Unmarshal(data, &n); err != nil {
+		return err
+	}
+	var walk func(*yaml.Node) error
+	walk = func(x *yaml.Node) error {
+		if x.Kind == yaml.AliasNode || x.Anchor != "" {
+			return fmt.Errorf("mision.yaml: anclas y alias no están permitidos")
+		}
+		if x.Style&yaml.TaggedStyle != 0 {
+			return fmt.Errorf("mision.yaml: etiquetas YAML explícitas no están permitidas (%s)", x.Tag)
+		}
+		for _, c := range x.Content {
+			if err := walk(c); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return walk(&n)
+}
+
+func (m *Mision) validate() error {
+	var errs []string
+	add := func(f string, a ...any) { errs = append(errs, fmt.Sprintf(f, a...)) }
+	if m.APIVersion != APIVersion {
+		add("apiVersion debe ser %q", APIVersion)
+	}
+	if m.Kind != "Mision" {
+		add("kind debe ser \"Mision\"")
+	}
+	if len(m.ID) > 64 || !reID.MatchString(m.ID) {
+		add("id inválido")
+	}
+	if !rutas[m.Ruta] {
+		add("ruta desconocida %q", m.Ruta)
+	}
+	if m.Nivel < 0 || m.Nivel > 4 {
+		add("nivel fuera de 0..4")
+	}
+	if strings.TrimSpace(m.Titulo) == "" || len(m.Titulo) > 120 {
+		add("titulo vacío o demasiado largo")
+	}
+	if strings.TrimSpace(m.Resumen) == "" || len(m.Resumen) > 300 {
+		add("resumen vacío o demasiado largo")
+	}
+	if len(m.Conceptos) == 0 {
+		add("debe enseñar al menos un concepto")
+	}
+	for _, c := range m.Conceptos {
+		if !reConcepto.MatchString(c) {
+			add("concepto inválido %q", c)
+		}
+	}
+	for _, p := range m.Prerequisitos {
+		if !reID.MatchString(p) {
+			add("prerequisito inválido %q", p)
+		}
+	}
+	if len(m.Modos) == 0 {
+		add("debe declarar al menos un modo")
+	}
+	for _, x := range m.Modos {
+		if !modos[x] {
+			add("modo desconocido %q", x)
+		}
+	}
+	if m.XP <= 0 || m.XP > 1000 {
+		add("xp fuera de 1..1000")
+	}
+	if m.DuracionMin <= 0 || m.DuracionMin > 240 {
+		add("duracion_min fuera de 1..240")
+	}
+	r := m.Requisitos
+	if r.CPU <= 0 || r.CPU > 8 || r.RAMMB <= 0 || r.RAMMB > 8192 || r.DiscoMB <= 0 || r.DiscoMB > 40960 {
+		add("requisitos de cpu/ram_mb/disco_mb fuera de rango")
+	}
+	for _, h := range r.Herramientas {
+		if !herramienta[h] {
+			add("herramienta no soportada %q", h)
+		}
+	}
+	for _, im := range m.Imagenes {
+		if !reImageRef.MatchString(im.Ref) || strings.Contains(im.Ref, "@") {
+			add("imagen inválida %q (usa ref sin digest y el digest aparte)", im.Ref)
+		}
+		if !reDigest.MatchString(im.Digest) {
+			add("la imagen %q debe fijarse con digest sha256", im.Ref)
+		}
+	}
+	e := m.Escenario
+	if e.Namespace != "" {
+		if !strings.HasPrefix(e.Namespace, "forja-") || !reDNS1123.MatchString(e.Namespace) {
+			add("escenario.namespace debe empezar por forja- y ser DNS-1123")
+		}
+		if e.PSA != "baseline" && e.PSA != "restricted" {
+			add("escenario.psa debe ser baseline o restricted")
+		}
+		if !r.Cluster {
+			add("un escenario con namespace exige requisitos.cluster: true")
+		}
+	} else if e.PSA != "" {
+		add("escenario.psa sin namespace")
+	}
+	for _, c := range e.Limpiar.Contenedores {
+		if !reContName.MatchString(c) {
+			add("contenedor a limpiar %q debe empezar por forja-", c)
+		}
+	}
+	if len(m.Validacion) == 0 {
+		add("debe tener al menos una validación")
+	}
+	m.compiled = make([][]*check.Compilada, len(m.Validacion))
+	for i, v := range m.Validacion {
+		switch v.Sonda {
+		case SondaDockerContenedor:
+			if !reContName.MatchString(v.Nombre) {
+				add("validación %d: el contenedor debe llamarse forja-*", i)
+			}
+			if !contains(e.Limpiar.Contenedores, v.Nombre) {
+				add("validación %d: el contenedor %q debe figurar en escenario.limpiar", i, v.Nombre)
+			}
+		case SondaKubeObjeto:
+			if !tiposKube[v.Tipo] {
+				add("validación %d: tipo de objeto no soportado %q", i, v.Tipo)
+			}
+			if !reDNS1123.MatchString(v.Nombre) {
+				add("validación %d: nombre no DNS-1123", i)
+			}
+			if v.Tipo != "namespace" && v.Namespace != e.Namespace {
+				add("validación %d: el namespace debe ser el del escenario", i)
+			}
+			if !r.Cluster {
+				add("validación %d: kube.objeto exige requisitos.cluster: true", i)
+			}
+		default:
+			add("validación %d: sonda desconocida %q", i, v.Sonda)
+		}
+		if len(v.Afirmar) == 0 || len(v.Afirmar) > 32 {
+			add("validación %d: entre 1 y 32 afirmaciones", i)
+		}
+		for _, a := range v.Afirmar {
+			c, err := check.Compile(a)
+			if err != nil {
+				add("validación %d: %v", i, err)
+				continue
+			}
+			m.compiled[i] = append(m.compiled[i], c)
+		}
+	}
+	if len(m.Pistas) != 3 {
+		add("debe tener exactamente 3 pistas graduadas")
+	}
+	for _, p := range []string{m.Pruebas.Correcta, m.Pruebas.Incorrecta} {
+		if p == "" || path.Clean(p) != p || !strings.HasPrefix(p, "solucion/") || !strings.HasSuffix(p, ".sh") {
+			add("pruebas: ruta inválida %q (solucion/*.sh)", p)
+		}
+	}
+	for _, s := range seccionesMD {
+		if strings.TrimSpace(m.Secciones[s]) == "" {
+			add("es.md: falta la sección %q", s)
+		}
+	}
+	if len(errs) > 0 {
+		return errors.New(strings.Join(errs, "; "))
+	}
+	return nil
+}
+
+func contains(xs []string, s string) bool {
+	for _, x := range xs {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+// ParseSecciones divide el Markdown por encabezados de nivel 2 (`## Título`).
+func ParseSecciones(md string) (map[string]string, error) {
+	if strings.Contains(md, "\x00") {
+		return nil, fmt.Errorf("es.md contiene bytes nulos")
+	}
+	out := map[string]string{}
+	cur := ""
+	var b strings.Builder
+	flush := func() {
+		if cur != "" {
+			out[cur] = strings.TrimSpace(b.String())
+		}
+		b.Reset()
+	}
+	for _, line := range strings.Split(strings.ReplaceAll(md, "\r\n", "\n"), "\n") {
+		if strings.HasPrefix(line, "## ") {
+			flush()
+			cur = strings.TrimSpace(line[3:])
+			if _, dup := out[cur]; dup {
+				return nil, fmt.Errorf("es.md: sección duplicada %q", cur)
+			}
+			continue
+		}
+		if cur != "" {
+			b.WriteString(line)
+			b.WriteByte('\n')
+		}
+	}
+	flush()
+	return out, nil
+}
+
+// Catalogo es el conjunto de misiones cargadas.
+type Catalogo struct {
+	porID map[string]*Mision
+	orden []*Mision
+}
+
+// LoadFS carga todas las misiones de fsys con la estructura <ruta>/<id>/{mision.yaml,es.md}.
+func LoadFS(fsys fs.FS) (*Catalogo, error) {
+	files, err := fs.Glob(fsys, "*/*/mision.yaml")
+	if err != nil {
+		return nil, err
+	}
+	c := &Catalogo{porID: map[string]*Mision{}}
+	for _, f := range files {
+		dir := path.Dir(f)
+		y, err := fs.ReadFile(fsys, f)
+		if err != nil {
+			return nil, err
+		}
+		md, err := fs.ReadFile(fsys, path.Join(dir, "es.md"))
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", dir, err)
+		}
+		m, err := Parse(y, md)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", dir, err)
+		}
+		if path.Base(dir) != m.ID || path.Dir(dir) != m.Ruta {
+			return nil, fmt.Errorf("%s: el directorio debe ser %s/%s", dir, m.Ruta, m.ID)
+		}
+		if _, dup := c.porID[m.ID]; dup {
+			return nil, fmt.Errorf("misión duplicada %q", m.ID)
+		}
+		c.porID[m.ID] = m
+		c.orden = append(c.orden, m)
+	}
+	if err := c.verificarPolitica(fsys); err != nil {
+		return nil, err
+	}
+	sort.Slice(c.orden, func(i, j int) bool {
+		if c.orden[i].Nivel != c.orden[j].Nivel {
+			return c.orden[i].Nivel < c.orden[j].Nivel
+		}
+		return c.orden[i].ID < c.orden[j].ID
+	})
+	return c, nil
+}
+
+// Get devuelve una misión por id.
+func (c *Catalogo) Get(id string) (*Mision, bool) {
+	m, ok := c.porID[id]
+	return m, ok
+}
+
+// Todas devuelve las misiones en orden (nivel, id).
+func (c *Catalogo) Todas() []*Mision { return c.orden }
+
+// verificarPolitica exige que toda imagen de misión esté en policy/imagenes.yaml con el mismo digest.
+func (c *Catalogo) verificarPolitica(fsys fs.FS) error {
+	data, err := fs.ReadFile(fsys, "policy/imagenes.yaml")
+	if err != nil {
+		return fmt.Errorf("falta policy/imagenes.yaml: %w", err)
+	}
+	var pol struct {
+		Imagenes []struct {
+			Ref      string `yaml:"ref"`
+			Digest   string `yaml:"digest"`
+			Licencia string `yaml:"licencia"`
+		} `yaml:"imagenes"`
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(&pol); err != nil {
+		return fmt.Errorf("policy/imagenes.yaml: %w", err)
+	}
+	permitidas := map[string]string{}
+	for _, im := range pol.Imagenes {
+		if !reDigest.MatchString(im.Digest) {
+			return fmt.Errorf("policy/imagenes.yaml: digest inválido para %s", im.Ref)
+		}
+		permitidas[im.Ref] = im.Digest
+	}
+	for _, m := range c.orden {
+		for _, im := range m.Imagenes {
+			d, ok := permitidas[im.Ref]
+			if !ok {
+				return fmt.Errorf("misión %s: imagen %s fuera de la lista permitida", m.ID, im.Ref)
+			}
+			if d != im.Digest {
+				return fmt.Errorf("misión %s: el digest de %s no coincide con la política", m.ID, im.Ref)
+			}
+		}
+	}
+	return nil
+}

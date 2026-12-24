@@ -1,0 +1,8 @@
+# Revisión obligatoria en contenido no confiable y en la CI (modelo de amenazas T4, T10).
+*                       @mapinedad
+/missions/              @mapinedad
+/missions/policy/       @mapinedad
+/.github/               @mapinedad
+/internal/server/       @mapinedad
+/internal/probe/        @mapinedad
+/internal/scenario/     @mapinedad

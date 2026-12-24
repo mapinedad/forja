@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Forja: juego gratuito y open source para aprender Docker, Kubernetes, Helm, OpenTofu y Ansible practicando en laboratorios.">
+  <title>Forja — aprende DevOps practicando</title>
+  <link rel="stylesheet" href="xterm.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="barra">
+    <span class="logo" aria-hidden="true">⚒</span>
+    <strong class="marca">Forja</strong>
+    <span id="modo" class="modo"></span>
+    <span class="espacio"></span>
+    <span id="xp" class="xp-total" aria-label="Experiencia acumulada">0 XP</span>
+    <button id="btn-exportar" type="button" class="secundario">Exportar progreso</button>
+    <label class="secundario boton-archivo">Importar progreso<input id="btn-importar" type="file" accept="application/json,.json"></label>
+  </header>
+  <p id="aviso-almacen" class="aviso" hidden>Tu navegador no permite guardar el progreso (¿modo privado?). Exporta tu progreso antes de cerrar la pestaña.</p>
+  <div class="cuerpo">
+    <nav aria-label="Misiones" class="lateral">
+      <h2>Misiones</h2>
+      <ul id="lista" class="lista"></ul>
+    </nav>
+    <main id="contenido" tabindex="-1">
+      <article id="mision" class="mision-panel" aria-labelledby="titulo-mision"></article>
+      <div id="acciones" class="acciones" hidden>
+        <button id="btn-iniciar" type="button" hidden>Iniciar misión</button>
+        <button id="btn-validar" type="button">Validar</button>
+        <button id="btn-reiniciar" type="button" class="secundario">Reiniciar escenario</button>
+      </div>
+      <div id="resultado" role="status" aria-live="polite"></div>
+      <section id="terminal-panel" aria-label="Terminal emulada">
+        <h2 class="visualmente-oculto">Terminal emulada</h2>
+        <div id="terminal" class="terminal"></div>
+      </section>
+      <section id="panel-real" class="panel-real" hidden>
+        <h2>Usa tu propia terminal</h2>
+        <p>En modo real escribes los comandos en tu terminal, con las herramientas reales. Pulsa <strong>Iniciar misión</strong> para preparar el escenario y luego <strong>Validar</strong>. Para que <code>kubectl</code> apunte al clúster del juego ejecuta <code>eval "$(forja env)"</code>.</p>
+      </section>
+    </main>
+  </div>
+  <div id="anuncio" class="visualmente-oculto" aria-live="assertive"></div>
+  <dialog id="editor" aria-labelledby="editor-titulo">
+    <h2 id="editor-titulo">Editar <code id="editor-ruta"></code></h2>
+    <label for="editor-texto" class="visualmente-oculto">Contenido del archivo</label>
+    <textarea id="editor-texto" spellcheck="false" rows="18" cols="80"></textarea>
+    <p id="editor-error" class="error" role="alert"></p>
+    <form method="dialog" class="acciones">
+      <button id="editor-guardar" type="button">Guardar</button>
+      <button type="submit" class="secundario">Cancelar</button>
+    </form>
+  </dialog>
+  <footer class="pie">Forja es software libre (Apache-2.0). Sin cuentas ni telemetría: tu progreso se guarda solo en este navegador.</footer>
+</body>
+</html>

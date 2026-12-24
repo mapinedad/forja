@@ -1,0 +1,13 @@
+/bin/
+/dist/
+/web/node_modules/
+/web/dist/
+/web/test-results/
+/web/playwright-report/
+/cmd/forja/webdist/*
+!/cmd/forja/webdist/LEEME.txt
+*.test
+*.out
+/testdata/fuzz-cache/
+.DS_Store
+/test/golden-capturado/

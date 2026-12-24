@@ -1,12 +1,12 @@
 # Matriz de cobertura
 
-> **Archivo generado** por `tools/matriz.py` a partir de `curriculum/matriz.yaml` y `curriculum/examenes.yaml`. No lo edites a mano.
+> **Archivo generado** por `make matriz` (cmd/forja-matriz) a partir de `curriculum/matriz.yaml`, `curriculum/examenes.yaml` y `missions/`. No lo edites a mano.
 
 > Fecha de los temarios: 2026-12-23. Exámenes CKA, CKAD y CKS sobre Kubernetes v1.37; Terraform Associate 004 (Terraform 1.12).
 
-> **Regla:** un concepto solo cuenta como cubierto cuando su misión existe y pasa en la CI (la solución correcta pasa y la incorrecta falla) en cada modo declarado. **Hoy, en la fase 0, todo está pendiente.**
+> **Regla:** un concepto está **construido** solo si su misión existe en `missions/` y la CI prueba que la solución correcta pasa y la incorrecta falla en cada modo declarado. Todo lo demás está **pendiente**.
 
-> Las fuentes son la documentación oficial. Los enlaces aún no se han comprobado automáticamente: el comprobador de enlaces se añade a la CI en la fase 1.
+> Las fuentes son la documentación oficial. Los enlaces se comprueban con el job semanal de enlaces de la CI (`enlaces.yml`).
 
 
 ## Resumen
@@ -18,17 +18,17 @@
 | Conceptos con laboratorio planificado | 185 |
 | Conceptos **sin laboratorio viable** hoy | 9 |
 | Conceptos con modo Emulado / Codespaces / Local | 106 / 182 / 181 |
-| Conceptos construidos y probados en CI | **0** |
+| Conceptos **construidos** (misión en `missions/` probada en CI) | **3** |
 
 
 ## Cobertura de los temarios oficiales
 
-| Examen | Competencias | Con laboratorio planificado | Sin laboratorio viable | Sin mapear |
-|---|---|---|---|---|
-| CKA (Kubernetes v1.37) | 27 | 25 | 2 | 0 |
-| CKAD (Kubernetes v1.37) | 23 | 23 | 0 | 0 |
-| CKS (Kubernetes v1.37) | 26 | 24 | 2 | 0 |
-| TA (Terraform Associate 004 (Terraform 1.12)) | 37 | 33 | 4 | 0 |
+| Examen | Competencias | Construidas | Con laboratorio planificado | Sin laboratorio viable | Sin mapear |
+|---|---|---|---|---|---|
+| CKA (Kubernetes v1.37) | 27 | 1 | 24 | 2 | 0 |
+| CKAD (Kubernetes v1.37) | 23 | 1 | 22 | 0 | 0 |
+| CKS (Kubernetes v1.37) | 26 | 0 | 24 | 2 | 0 |
+| TA (Terraform Associate 004 (Terraform 1.12)) | 37 | 0 | 33 | 4 | 0 |
 
 
 ### CKA
@@ -46,7 +46,7 @@
 | CKA-WS-1 | Despliegues, actualizaciones progresivas y rollback | K-007 | Pendiente: laboratorio planificado (F4) |
 | CKA-WS-2 | ConfigMaps y Secrets para configurar aplicaciones | K-009, K-010 | Pendiente: laboratorio planificado (F4) |
 | CKA-WS-3 | Autoescalado de cargas de trabajo | K-027 | Pendiente: laboratorio planificado (F4) |
-| CKA-WS-4 | Primitivas para despliegues robustos y autorreparables | K-006, K-012 | Pendiente: laboratorio planificado (F1,4) |
+| CKA-WS-4 | Primitivas para despliegues robustos y autorreparables | K-006, K-012 | Construido (al menos un concepto) |
 | CKA-WS-5 | Admisión y planificación de Pods (límites, afinidad de nodo, etc.) | K-013, K-026 | Pendiente: laboratorio planificado (F4) |
 | CKA-SN-1 | Conectividad entre Pods | K-022 | Pendiente: laboratorio planificado (F4) |
 | CKA-SN-2 | Definir y aplicar NetworkPolicies | K-021 | Pendiente: laboratorio planificado (F4) |
@@ -68,7 +68,7 @@
 | Competencia | Descripción (parafraseada) | Conceptos | Estado |
 |---|---|---|---|
 | CKAD-ADB-1 | Definir, construir y modificar imágenes de contenedor | D-009, D-010, D-011 | Pendiente: laboratorio planificado (F3) |
-| CKAD-ADB-2 | Elegir el recurso de carga adecuado (Deployment, DaemonSet, CronJob...) | K-003, K-006, K-014, K-015 | Pendiente: laboratorio planificado (F1,4) |
+| CKAD-ADB-2 | Elegir el recurso de carga adecuado (Deployment, DaemonSet, CronJob...) | K-003, K-006, K-014, K-015 | Construido (al menos un concepto) |
 | CKAD-ADB-3 | Patrones de Pod multicontenedor (sidecar, init y otros) | K-016 | Pendiente: laboratorio planificado (F4) |
 | CKAD-ADB-4 | Volúmenes persistentes y efímeros | K-017, K-018 | Pendiente: laboratorio planificado (F4) |
 | CKAD-ADP-1 | Estrategias de despliegue (blue/green, canary) con primitivas de Kubernetes | K-029 | Pendiente: laboratorio planificado (F4) |
@@ -209,9 +209,9 @@ Columnas: **N** = nivel (0 Fundamentos … 4 Master). **Modos**: E = emulado web
 |---|---|---|---|---|---|---|---|---|
 | C-001 | Compose: servicios, puertos, up y down | 1 | D-004, P-040 | `compose-001-primer-stack` | E C L | [doc](https://docs.docker.com/compose/) | — | Pendiente: planificado F3 |
 | D-001 | Contenedor vs máquina virtual vs proceso | 1 | P-008 | `docker-000-que-es` | E C L | [doc](https://docs.docker.com/get-started/docker-overview/) | — | Pendiente: planificado F3 |
-| D-002 | Ejecutar, listar, detener y eliminar contenedores | 1 | D-001, P-020 | `docker-001-primer-contenedor` | E C L | [doc](https://docs.docker.com/reference/cli/docker/container/run/) | — | Pendiente: planificado F1 |
+| D-002 | Ejecutar, listar, detener y eliminar contenedores | 1 | D-001, P-020 | `docker-001-primer-contenedor` | E C L | [doc](https://docs.docker.com/reference/cli/docker/container/run/) | — | **Construido** (F1) |
 | D-003 | Imágenes: pull, tags, registros y digests | 1 | D-002 | `docker-002-imagenes` | E C L | [doc](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/) | — | Pendiente: planificado F3 |
-| D-004 | Publicar puertos | 1 | D-002, P-020 | `docker-001-primer-contenedor` | E C L | [doc](https://docs.docker.com/engine/network/) | — | Pendiente: planificado F1 |
+| D-004 | Publicar puertos | 1 | D-002, P-020 | `docker-001-primer-contenedor` | E C L | [doc](https://docs.docker.com/engine/network/) | — | **Construido** (F1) |
 | D-005 | logs, exec e inspect | 1 | D-002 | `docker-003-logs-exec` | E C L | [doc](https://docs.docker.com/reference/cli/docker/container/logs/) | — | Pendiente: planificado F3 |
 | D-006 | Variables de entorno y configuración | 1 | D-002, P-009 | `docker-004-env` | E C L | [doc](https://docs.docker.com/reference/cli/docker/container/run/) | — | Pendiente: planificado F3 |
 | D-007 | Volúmenes y bind mounts | 1 | D-002 | `docker-005-volumenes` | E C L | [doc](https://docs.docker.com/engine/storage/volumes/) | — | Pendiente: planificado F3 |
@@ -239,7 +239,7 @@ Columnas: **N** = nivel (0 Fundamentos … 4 Master). **Modos**: E = emulado web
 | K-003 | Pods | 1 | K-002, D-002 | `k8s-002-primer-pod` | E C L | [doc](https://kubernetes.io/docs/concepts/workloads/pods/) | CKAD-ADB-2 | Pendiente: planificado F4 |
 | K-004 | Namespaces | 1 | K-002 | `k8s-003-namespaces` | E C L | [doc](https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/) | — | Pendiente: planificado F4 |
 | K-005 | Labels, selectores y anotaciones | 1 | K-003 | `k8s-004-labels` | E C L | [doc](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/) | — | Pendiente: planificado F4 |
-| K-006 | Deployments y ReplicaSets (réplicas y autorreparación) | 1 | K-005 | `k8s-010-deployment` | E C L | [doc](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) | CKA-WS-4, CKAD-ADB-2 | Pendiente: planificado F1 |
+| K-006 | Deployments y ReplicaSets (réplicas y autorreparación) | 1 | K-005 | `k8s-010-deployment` | E C L | [doc](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) | CKA-WS-4, CKAD-ADB-2 | **Construido** (F1) |
 | K-007 | Rolling update y rollback | 1 | K-006 | `k8s-011-rollout` | E C L | [doc](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) | CKA-WS-1, CKAD-ADP-2 | Pendiente: planificado F4 |
 | K-008 | Services ClusterIP y NodePort; endpoints — LoadBalancer en kind requiere cloud-provider-kind; se evalúa en F4 | 1 | K-006, P-020 | `k8s-012-services` | E C L | [doc](https://kubernetes.io/docs/concepts/services-networking/service/) | CKA-SN-3, CKAD-SNW-2 | Pendiente: planificado F4 |
 | K-009 | ConfigMaps | 1 | K-003 | `k8s-013-configmap` | E C L | [doc](https://kubernetes.io/docs/concepts/configuration/configmap/) | CKA-WS-2, CKAD-AEC-4 | Pendiente: planificado F4 |
