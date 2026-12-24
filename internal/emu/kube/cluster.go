@@ -323,7 +323,18 @@ func (k *Cluster) estadoDeployment(d *Deployment) {
 			k.setCond(d, "Progressing", "True", "ReplicaSetUpdated", fmt.Sprintf("ReplicaSet %q is progressing.", nuevo.Name))
 		}
 	}
-	st := map[string]any{"observedGeneration": d.ObservedGeneration}
+	// terminatingReplicas aparece siempre (0 incluido) en v1.37: verificado contra la salida real (golden).
+	terminando := 0
+	for _, p := range k.pods {
+		if p.NS == d.NS && p.Borrando {
+			for _, r := range k.rsDe(d) {
+				if p.Owner == r.Name {
+					terminando++
+				}
+			}
+		}
+	}
+	st := map[string]any{"observedGeneration": d.ObservedGeneration, "terminatingReplicas": terminando}
 	if total > 0 {
 		st["replicas"] = total
 	}
