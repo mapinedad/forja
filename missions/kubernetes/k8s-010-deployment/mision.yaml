@@ -1,0 +1,51 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: k8s-010-deployment
+ruta: kubernetes
+nivel: 1
+titulo: Un Deployment que se cura solo
+resumen: Crea un Deployment de nginx con 3 réplicas listas en el namespace forja-k8s-010.
+conceptos: [K-006]
+prerequisitos: [docker-001-primer-contenedor]
+modos: [emulado, codespaces, local]
+xp: 80
+duracion_min: 15
+requisitos:
+  cpu: 2
+  ram_mb: 2048
+  disco_mb: 3000
+  herramientas: [docker, kind, kubectl]
+  cluster: true
+imagenes:
+  # Verificado en GitHub Actions el 2026-12-24 (docker buildx imagetools inspect).
+  - ref: nginx:1.30-alpine
+    digest: sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+escenario:
+  namespace: forja-k8s-010
+  psa: baseline
+  limpiar: {}
+validacion:
+  - sonda: kube.objeto
+    tipo: deployment
+    nombre: web
+    namespace: forja-k8s-010
+    afirmar:
+      - ruta: spec.replicas
+        igual: 3
+        mensaje: El Deployment web no pide 3 réplicas.
+      - ruta: spec.selector.matchLabels.app
+        igual: web
+        mensaje: El selector del Deployment no es app=web.
+      - ruta: 'spec.template.spec.containers[0].image'
+        coincide: '^(docker\.io/)?(library/)?nginx(:1\.30-alpine(@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce)?|@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce)$'
+        mensaje: El contenedor no usa la imagen nginx:1.30-alpine.
+      - ruta: status.readyReplicas
+        igual: 3
+        mensaje: Todavía no hay 3 réplicas listas. Espera con `kubectl rollout status` y revisa los Pods.
+pistas:
+  - "Un Deployment se crea con `kubectl create deployment`. Revisa `kubectl create deployment --help`: necesitas nombre, imagen, número de réplicas y namespace."
+  - "Las opciones son `--image=...`, `--replicas=3` y `-n forja-k8s-010`. Después, `kubectl rollout status deployment/web -n forja-k8s-010` espera a que las réplicas estén listas."
+  - "`kubectl create deployment web --image=nginx:1.30-alpine --replicas=3 -n forja-k8s-010`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

@@ -6,11 +6,11 @@ Reglas de cada fase:
 - Hace falta tu aprobación antes de empezar la siguiente.
 - Ningún concepto se marca como cubierto sin su misión y sin la pareja de pruebas correcta/incorrecta en la CI, en cada modo que soporte.
 
-## Fase 0: Diseño (esta entrega)
+## Fase 0: Diseño ✓ (aprobada el 2026-12-24)
 Arquitectura, modelo de amenazas, matriz de cobertura (194 conceptos, 113 competencias de examen mapeadas) y este plan.
 **Salida:** tu aprobación.
 
-## Fase 1: Corte vertical (una misión de Docker y una de Kubernetes, en los tres modos)
+## Fase 1: Corte vertical (una misión de Docker y una de Kubernetes, en los tres modos) ✓ terminada, pendiente de aprobación
 
 ### Entregables
 1. **Repositorio:**
@@ -52,15 +52,15 @@ Arquitectura, modelo de amenazas, matriz de cobertura (194 conceptos, 113 compet
 10. **Documentación:** `EMULADOR.md`, `GUIA-MISIONES.md` v0, `ESTADO.md`.
 
 ### Criterios de salida (todos con salida real mostrada)
-- [ ] `make test` en verde: unitarias, `-race` y fuzz (≥ 30 s por objetivo en PR, ≥ 10 min nocturno).
-- [ ] Las 2 misiones: la correcta **pasa** y la incorrecta **falla**:
+- [x] `make test` en verde: unitarias, `-race` y fuzz (≥ 30 s por objetivo en PR, ≥ 10 min nocturno).
+- [x] Las 2 misiones: la correcta **pasa** y la incorrecta **falla**:
   - **E:** Playwright.
   - **L:** Actions en Ubuntu con kind v0.33.0 y nodo v1.37.0.
-  - **C:** el mismo devcontainer ejecutado en Actions con la CLI de devcontainers (aproximación automática), más **una prueba manual tuya en un Codespace real** con lista de verificación.
-- [ ] Las salidas del emulador coinciden con las golden reales normalizadas.
-- [ ] Presupuestos de §8 de la arquitectura cumplidos. El build falla si se exceden.
-- [ ] Pruebas de seguridad de T1, T2, T3, T6, T7, T8 y T15 implementadas y en verde.
-- [ ] **macOS y Windows/WSL2:** build y pruebas unitarias del CLI en runners de esos sistemas. Las pruebas reales con Docker y kind **no** se automatizan allí: los runners alojados no lo permiten de forma fiable. Se documenta una lista de verificación manual. **Limitación declarada.**
+  - **C:** el mismo devcontainer ejecutado en Actions con la CLI de devcontainers (aproximación automática) ✓, más **una prueba manual tuya en un Codespace real** con lista de verificación (pendiente).
+- [x] Las salidas del emulador coinciden con las golden reales normalizadas.
+- [x] Presupuestos de §8 de la arquitectura cumplidos. El build falla si se exceden.
+- [x] Pruebas de seguridad de T1, T2, T3, T6, T7, T8 y T15 implementadas y en verde.
+- [x] **macOS y Windows/WSL2:** build y pruebas unitarias del CLI en runners de esos sistemas. Las pruebas reales con Docker y kind **no** se automatizan allí: los runners alojados no lo permiten de forma fiable. Se documenta una lista de verificación manual. **Limitación declarada.**
 
 ## Fase 2: Prerrequisitos + sistemas de juego
 - Ruta **Prerrequisitos** (P-001…P-042, 29 conceptos) y el jefe N0 (X-001).
@@ -109,8 +109,5 @@ Arquitectura, modelo de amenazas, matriz de cobertura (194 conceptos, 113 compet
 - Auditoría externa de accesibilidad y de seguridad (por voluntarios).
 - Release firmada.
 
-## Decisiones que necesito de ti para arrancar la fase 1
-1. **Repositorio:** `owner/repo` en tu GitHub donde pueda hacer push a ramas y leer Actions.
-2. **Red de este entorno:** `proxy.golang.org` y `sum.golang.org` están bloqueados aquí (respuesta 403 del proxy). Sin ellos tengo que traer las dependencias de Go con `git` y `replace`, y se pierde la verificación contra la base de sumas de comprobación de Go. Recomiendo permitirlos en *Settings → Capabilities*. Las pruebas reales no corren aquí de todos modos (no hay daemon de Docker): corren en Actions.
-3. **Licencia del contenido:** Apache-2.0 para todo (recomendado, más simple) o CC BY 4.0 para los textos.
-4. **Nombre:** "Forja" u otro.
+## Decisiones de la fase 0 (resueltas)
+Repositorio `mapinedad/forja`; proxy de Go habilitado; Apache-2.0 para todo; nombre Forja.

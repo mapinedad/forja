@@ -1,0 +1,7 @@
+# Lista de imágenes permitidas en misiones (modelo de amenazas T4, T11).
+# Toda imagen de una misión debe estar aquí con el mismo digest. La CI (real.yml) verifica
+# que la etiqueta siga resolviendo a este digest y avisa si cambió.
+imagenes:
+  - ref: nginx:1.30-alpine
+    digest: sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    licencia: BSD-2-Clause (nginx); imagen oficial de Docker Hub

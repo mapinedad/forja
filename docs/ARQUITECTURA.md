@@ -1,4 +1,4 @@
-# Forja — Arquitectura (propuesta v1, pendiente de aprobación)
+# Forja — Arquitectura (v1, aprobada el 2026-12-24; actualizada al cerrar la fase 1)
 
 > "Forja" es un **nombre de trabajo**. Antes de publicar hay que verificar que el
 > nombre esté libre en GitHub, npm y como dominio.
@@ -76,7 +76,8 @@ flowchart LR
 - El texto de la misión, las pistas y el árbol se renderizan en HTML semántico fuera de la terminal (accesibilidad). La terminal activa `screenReaderMode`.
 - El Markdown de las misiones pasa por un renderizador **sin HTML crudo**. Solo se permiten enlaces `https:` y las imágenes salen del propio sitio.
 - i18n: claves en JSON por idioma y `Intl.PluralRules`. Contenido por idioma: `es.md`, y en el futuro `en.md`.
-- Funciona sin conexión: Service Worker con caché versionada del sitio y de `motor.wasm`. Instalable como PWA.
+- Funciona sin conexión: Service Worker con caché versionada por contenido. Se registra **después** de cargar el motor, para no competir por el ancho de banda en la primera visita. Instalable como PWA.
+- `misiones.json` (generado por `cmd/forja-catalogo`) permite mostrar el texto de la misión antes de que termine de cargar el WASM: 0,9 s a 2 Mbps, medido en E2E.
 
 ### 4.3 CLI `forja` (modos reales)
 
@@ -116,7 +117,7 @@ forja export|import       # progreso
   - Todo vive en el clúster kind `forja`, con su kubeconfig propio. Antes de cada operación se exige que el contexto sea `kind-forja`, que el servidor sea `https://127.0.0.1:<puerto>` y que exista el contenedor `forja-control-plane` con la etiqueta de kind. Si algo no coincide, se aborta.
   - Las misiones usan namespaces `forja-*` con Pod Security Admission `baseline` o `restricted` según la misión.
 - **Docker**
-  - Todo lo que crea Forja lleva la etiqueta `io.forja.mision=<id>`. Los nombres que crea el jugador están declarados en la misión, con prefijo `forja-`.
+  - Todo lo que crea Forja lleva la etiqueta `io.github.mapinedad.forja.mision=<id>` (en Kubernetes, `forja.mapinedad.github.io/mision`; se usan dominios que el proyecto controla). Los nombres que crea el jugador están declarados en la misión, con prefijo `forja-`.
   - `clean` solo borra lo que tiene la etiqueta, **o** lo que tiene un nombre declarado y se creó después de `forja start`.
   - Nunca se usa `docker system prune`.
 - **Política de manifiestos de misión** (validador en CI y otra vez en `start`):
@@ -175,7 +176,7 @@ La validación nunca compara el texto del comando. `docker run -p 8080:80 --name
 - `Host` debe ser exactamente `127.0.0.1:<puerto>` o `localhost:<puerto>`. Esto bloquea el DNS rebinding.
 - `Origin` debe coincidir exactamente con la página servida por el propio servidor. En Codespaces se añade además `https://${CODESPACE_NAME}-${PUERTO}.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}`: los nombres de esas variables se verifican en la fase 1.
 - No hay CORS para orígenes externos.
-- **API cerrada:** `GET /misiones`, `POST /misiones/{id}/start`, `POST /misiones/{id}/check`, `POST /misiones/{id}/reset`, `GET /progreso`, `PUT /progreso`. No existe ningún endpoint para ejecutar comandos.
+- **API cerrada (8 rutas, `internal/server.Rutas`):** `GET /api/misiones`, `GET /api/misiones/{id}`, `POST /api/misiones/{id}/start`, `POST /api/misiones/{id}/check`, `POST /api/misiones/{id}/reset`, `POST /api/misiones/{id}/pista`, `GET /api/progreso`, `PUT /api/progreso`. No existe ningún endpoint para ejecutar comandos. (La propuesta inicial tenía 6; se añadieron ver misión y pista para que la UI funcione igual en los tres modos.)
 - Límites: cuerpo ≤ 256 KiB; timeouts de lectura, escritura y ociosidad; una operación de escenario a la vez (mutex) con cancelación.
 
 ## 6. Pedagogía y juego
@@ -200,14 +201,14 @@ Ver [`MODELO-AMENAZAS.md`](MODELO-AMENAZAS.md). Resumen de las garantías estruc
 
 | Métrica | Presupuesto | Línea base medida |
 |---|---|---|
-| `motor.wasm` gzip-9 | ≤ 2.5 MB | 1.61 MB (prototipo) |
-| JS + CSS inicial gzip | ≤ 300 KB | — |
-| Carga total, primera visita, gzip | ≤ 3.2 MB | — |
-| Texto de la misión visible a 2 Mbps (Playwright con red limitada) | ≤ 2 s | — |
-| Terminal interactiva, primera visita a 2 Mbps | ≤ 12 s | — |
-| Terminal interactiva, visita en caché | ≤ 1.5 s | — |
-| Memoria de la pestaña tras una prueba de estrés de 10 000 comandos (CDP `JSHeapUsedSize` + memoria WASM) | ≤ 150 MB y sin crecimiento > 10 % entre los comandos 5 000 y 10 000 | 80 MB RSS en el proceso Node completo (prototipo) |
-| RSS de `forja ui` en estrés de API | ≤ 100 MB | — |
+| `motor.wasm` gzip-9 | ≤ 2.5 MB | 1.71 MB (fase 1, motor completo) |
+| JS + CSS inicial gzip | ≤ 300 KB | 97 KB |
+| Carga total, primera visita, gzip | ≤ 3.2 MB | 1.81 MB |
+| Texto de la misión visible a 2 Mbps (Playwright; servidor limitado a 256 KB/s para todo el tráfico, Worker incluido) | ≤ 2 s | 0,88 s |
+| Terminal interactiva, primera visita a 2 Mbps | ≤ 12 s | 8,7 s |
+| Terminal interactiva, visita en caché | ≤ 1.5 s | 0,35 s |
+| Memoria del motor tras 10 000 comandos (Go `runtime.MemStats` dentro del WASM) | `Sys` ≤ 150 MB; `HeapAlloc` sin crecer > 10 % entre los comandos 5 000 y 10 000 | Sys 8,6 MB; heap 0,3 → 0,4 MB |
+| Memoria de `forja ui` tras 30 000 peticiones (Go `MemStats`, `TestEstresMemoria`) | `Sys` ≤ 100 MB; heap sin crecer > 10 % | Sys 21,9 MB; heap 0,6 → 0,2 MB |
 | Salida retenida por comando en el emulador | ≤ 1 MiB (buffer circular) | — |
 
 GitHub Pages no permite configurar la compresión: el presupuesto se mide contra gzip, que es el peor caso. Si en la fase 1 el motor supera 2.5 MB, se parte en un WASM por ruta.

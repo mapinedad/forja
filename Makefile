@@ -1,0 +1,67 @@
+# Forja — tareas de desarrollo. Requiere Go (versión en go.mod) y Node LTS.
+GOFLAGS_WASM := -trimpath -ldflags="-s -w"
+GOROOT := $(shell go env GOROOT)
+FUZZTIME ?= 30s
+
+.PHONY: all build wasm web test test-race fuzz vet matriz matriz-check budgets e2e test-real licencias clean
+
+all: build web
+
+build:
+	go build -trimpath -o bin/forja ./cmd/forja
+
+wasm:
+	mkdir -p web/gen
+	GOOS=js GOARCH=wasm go build $(GOFLAGS_WASM) -o web/gen/forja.wasm ./cmd/forja-wasm
+	cp "$(GOROOT)/lib/wasm/wasm_exec.js" web/gen/wasm_exec.js
+	go run ./cmd/forja-catalogo > web/gen/misiones.json
+
+web: wasm
+	cd web && npm ci --no-audit --no-fund && npm run typecheck && npm run build
+	rm -rf cmd/forja/webdist/* && cp -r web/dist/. cmd/forja/webdist/ && git checkout -- cmd/forja/webdist/LEEME.txt 2>/dev/null || true
+
+vet:
+	@test -z "$$(gofmt -l .)" || (echo "gofmt pendiente:"; gofmt -l .; exit 1)
+	go vet ./...
+	@echo "El binario WASM no debe depender de os/exec ni net:"
+	@! GOOS=js GOARCH=wasm go list -deps ./cmd/forja-wasm | grep -E '^(os/exec|net|net/http)$$'
+
+test:
+	go test ./...
+
+test-race:
+	go test -race -short ./...
+
+fuzz:
+	go test -run='^$$' -fuzz=FuzzSplit -fuzztime=$(FUZZTIME) ./internal/emu/shellparse
+	go test -run='^$$' -fuzz=FuzzParsePath -fuzztime=$(FUZZTIME) ./internal/check
+	go test -run='^$$' -fuzz=FuzzEval -fuzztime=$(FUZZTIME) ./internal/check
+	go test -run='^$$' -fuzz=FuzzParse -fuzztime=$(FUZZTIME) ./internal/mission
+	go test -run='^$$' -fuzz=FuzzImportar -fuzztime=$(FUZZTIME) ./internal/progress
+	go test -run='^$$' -fuzz=FuzzExec -fuzztime=$(FUZZTIME) ./internal/emu
+	go test -run='^$$' -fuzz=FuzzServidor -fuzztime=$(FUZZTIME) ./internal/server
+	go test -run='^$$' -fuzz=FuzzRingBuffer -fuzztime=$(FUZZTIME) ./internal/limits
+	go test -run='^$$' -fuzz=FuzzValidar -fuzztime=$(FUZZTIME) ./internal/yamlseguro
+
+matriz:
+	go run ./cmd/forja-matriz
+
+matriz-check:
+	go run ./cmd/forja-matriz --check
+
+budgets:
+	cd web && npm run presupuesto
+
+e2e:
+	cd web && npx playwright test
+
+test-real: build
+	bash test/real/misiones.sh test/golden-capturado
+	bash test/real/seguridad.sh
+	FORJA_GOLDEN_DIR=$(CURDIR)/test/golden-capturado go test ./internal/golden/ -run TestEmuladorIgualQueReal -v
+
+licencias:
+	cd web && npm run licencias
+
+clean:
+	rm -rf bin web/dist web/gen web/dist-test test/golden-capturado

@@ -1,0 +1,15 @@
+Forja
+Copyright 2026 Marcos Pineda y colaboradores de Forja
+
+Este producto se distribuye bajo la Licencia Apache, versión 2.0 (ver LICENSE).
+
+Incluye o deriva de los siguientes trabajos de terceros:
+
+- Las competencias de examen de curriculum/examenes.yaml están parafraseadas a partir del
+  temario abierto de CNCF (https://github.com/cncf/curriculum, CC BY 4.0) y de la página
+  oficial de la certificación Terraform Associate de HashiCorp.
+- CODE_OF_CONDUCT.md está adaptado del Contributor Covenant 3.0
+  (https://www.contributor-covenant.org/version/3/0/), CC BY-SA 4.0.
+
+Las licencias de las dependencias que se distribuyen en los binarios y en el sitio web se
+listan en THIRD_PARTY_LICENSES.md, generado en cada release.

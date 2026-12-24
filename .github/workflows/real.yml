@@ -1,0 +1,66 @@
+name: real
+on:
+  push:
+    branches: [main, "fase-*"]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1" # semanal: detecta deriva de imágenes y de la salida real (golden)
+permissions:
+  contents: read
+concurrency:
+  group: real-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  local:
+    name: modo local (Ubuntu + Docker + kind)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod, cache: true }
+      - name: kind v0.33.0 (verificado por la base de sumas de Go)
+        run: |
+          go install sigs.k8s.io/kind@v0.33.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: versiones
+        run: |
+          docker version --format '{{.Server.Version}}'
+          kind version
+          kubectl version --client
+      - name: deriva de imágenes fijadas
+        run: bash test/real/imagenes.sh
+      - name: misiones (correcta pasa, incorrecta falla) + seguridad + golden
+        run: make test-real
+      - name: compara golden recién capturado con el del repositorio
+        run: |
+          for f in $(cd test/golden-capturado && find . -name '*.json'); do
+            if ! diff -q <(jq -S 'del(.. | .creationTimestamp?, .resourceVersion?, .uid?, .Id?, .Created?, .State?.StartedAt?, .State?.Pid?)' "test/golden/$f" 2>/dev/null) <(jq -S 'del(.. | .creationTimestamp?, .resourceVersion?, .uid?, .Id?, .Created?, .State?.StartedAt?, .State?.Pid?)' "test/golden-capturado/$f") >/dev/null; then
+              echo "::notice::el golden $f cambió respecto al repositorio (revisa el artefacto golden-capturado)"
+            fi
+          done
+      - name: vuelca el golden capturado en el log (para revisarlo sin descargar artefactos)
+        if: always()
+        run: |
+          find test/golden-capturado -name '*.json' -print0 | sort -z | while IFS= read -r -d '' f; do
+            echo "=== GOLDEN $f"; jq -c . "$f"; echo "=== FIN"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: golden-capturado, path: test/golden-capturado, retention-days: 30 }
+  codespaces:
+    name: modo Codespaces (mismo devcontainer, ejecutado en Actions)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "lts/*" }
+      - name: levanta el devcontainer y ejecuta las pruebas reales dentro
+        run: |
+          npx --yes @devcontainers/cli@0.93.0 up --workspace-folder .
+          # shellcheck disable=SC2016 # las variables se expanden dentro del contenedor, no aquí
+          npx --yes @devcontainers/cli@0.93.0 exec --workspace-folder . bash -lc 'export PATH="$HOME/.local/bin:$(go env GOPATH)/bin:$PATH"; forja doctor; make test-real'

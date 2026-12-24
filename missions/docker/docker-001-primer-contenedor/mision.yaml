@@ -1,0 +1,45 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: docker-001-primer-contenedor
+ruta: docker
+nivel: 1
+titulo: Tu primer contenedor web
+resumen: Levanta un servidor web nginx en un contenedor y publícalo en el puerto 8080 de tu máquina.
+conceptos: [D-002, D-004]
+prerequisitos: []
+modos: [emulado, codespaces, local]
+xp: 50
+duracion_min: 10
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 100
+  herramientas: [docker]
+  cluster: false
+imagenes:
+  # Verificado en GitHub Actions el 2026-12-24 (docker buildx imagetools inspect).
+  - ref: nginx:1.30-alpine
+    digest: sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+escenario:
+  limpiar:
+    contenedores: [forja-web]
+validacion:
+  - sonda: docker.contenedor
+    nombre: forja-web
+    afirmar:
+      - ruta: State.Running
+        igual: true
+        mensaje: El contenedor forja-web existe pero no está en ejecución.
+      - ruta: 'HostConfig.PortBindings["80/tcp"][0].HostPort'
+        igual: "8080"
+        mensaje: El puerto 80 del contenedor no está publicado en el puerto 8080 de tu máquina.
+      - ruta: Config.Image
+        coincide: '^(docker\.io/)?(library/)?nginx(:1\.30-alpine(@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce)?|@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce)$'
+        mensaje: El contenedor no usa la imagen nginx:1.30-alpine.
+pistas:
+  - "El comando para crear y arrancar un contenedor es `docker run`. Mira `docker run --help`: necesitas que corra en segundo plano, que tenga nombre y que publique un puerto."
+  - "Las opciones son `-d` (segundo plano), `--name forja-web` y `-p PUERTO_HOST:PUERTO_CONTENEDOR`. nginx escucha en el puerto 80 dentro del contenedor."
+  - "`docker run -d --name forja-web -p 8080:80 nginx:1.30-alpine`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

@@ -1,0 +1,1 @@
+Aquí se copian los archivos de web/dist al compilar la release (make web). Si ves este texto, el binario se compiló sin la interfaz web: usa la CLI.

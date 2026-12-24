@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mapinedad/forja/missions/schema/mission.schema.json",
+  "title": "Misión de Forja (forja/v1alpha1)",
+  "description": "Esquema para editores y CI. La validación completa (reglas cruzadas) la hace internal/mission.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "id", "ruta", "nivel", "titulo", "resumen", "conceptos", "prerequisitos", "modos", "xp", "duracion_min", "requisitos", "imagenes", "escenario", "validacion", "pistas", "pruebas"],
+  "properties": {
+    "apiVersion": { "const": "forja/v1alpha1" },
+    "kind": { "const": "Mision" },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 64 },
+    "ruta": { "enum": ["prereq", "docker", "kubernetes", "helm", "iac", "ansible", "cicd", "obs", "seguridad", "proyectos"] },
+    "nivel": { "type": "integer", "minimum": 0, "maximum": 4 },
+    "titulo": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "resumen": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "conceptos": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[A-Z]-[0-9]{3}$" } },
+    "prerequisitos": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" } },
+    "modos": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["emulado", "codespaces", "local"] } },
+    "xp": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "duracion_min": { "type": "integer", "minimum": 1, "maximum": 240 },
+    "requisitos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cpu", "ram_mb", "disco_mb", "herramientas", "cluster"],
+      "properties": {
+        "cpu": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "ram_mb": { "type": "integer", "minimum": 1, "maximum": 8192 },
+        "disco_mb": { "type": "integer", "minimum": 1, "maximum": 40960 },
+        "herramientas": { "type": "array", "items": { "enum": ["docker", "kind", "kubectl"] } },
+        "cluster": { "type": "boolean" }
+      }
+    },
+    "imagenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref", "digest"],
+        "properties": {
+          "ref": { "type": "string", "pattern": "^[a-z0-9]+([._/-][a-z0-9]+)*(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?$" },
+          "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "escenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["limpiar"],
+      "properties": {
+        "namespace": { "type": "string", "pattern": "^forja-[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 },
+        "psa": { "enum": ["baseline", "restricted"] },
+        "limpiar": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "contenedores": { "type": "array", "items": { "type": "string", "pattern": "^forja-[a-z0-9]([-a-z0-9]*[a-z0-9])?$" } }
+          }
+        }
+      }
+    },
+    "validacion": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sonda", "nombre", "afirmar"],
+        "properties": {
+          "sonda": { "enum": ["docker.contenedor", "kube.objeto"] },
+          "nombre": { "type": "string" },
+          "tipo": { "enum": ["deployment", "namespace", "pod", "service", "replicaset"] },
+          "namespace": { "type": "string" },
+          "afirmar": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["ruta"],
+              "minProperties": 2,
+              "properties": {
+                "ruta": { "type": "string", "maxLength": 256 },
+                "existe": { "type": "boolean" },
+                "igual": { "type": ["string", "number", "boolean"] },
+                "distinto": { "type": ["string", "number", "boolean"] },
+                "coincide": { "type": "string", "maxLength": 256 },
+                "mayor_igual": { "type": "number" },
+                "menor_igual": { "type": "number" },
+                "contiene": { "type": ["string", "number", "boolean"] },
+                "cuenta": { "type": "integer", "minimum": 0 },
+                "mensaje": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pistas": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "string", "minLength": 1 } },
+    "pruebas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["correcta", "incorrecta"],
+      "properties": {
+        "correcta": { "type": "string", "pattern": "^solucion/[a-z0-9-]+\\.sh$" },
+        "incorrecta": { "type": "string", "pattern": "^solucion/[a-z0-9-]+\\.sh$" }
+      }
+    }
+  }
+}

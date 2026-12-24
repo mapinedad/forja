@@ -20,11 +20,24 @@ Juego open source (Apache-2.0) para aprender Docker, Kubernetes, Helm, OpenTofu/
 - Al terminar cualquier sesión, actualizar `docs/ESTADO.md`.
 
 ## Fuente única de datos
-- `curriculum/matriz.yaml` + `curriculum/examenes.yaml` generan `docs/MATRIZ-COBERTURA.md`.
-- Comando: `python3 tools/matriz.py` (se portará a Go en la fase 1). `--check` falla si el `.md` está desactualizado.
+- `curriculum/matriz.yaml` + `curriculum/examenes.yaml` + `missions/` generan `docs/MATRIZ-COBERTURA.md`.
+- Comando: `make matriz` (`cmd/forja-matriz`). `make matriz-check` falla si el `.md` está desactualizado o si una misión no cuadra con la matriz.
 
-## Entorno conocido (sesión de diseño)
-- Go 1.27.5 y Node 22 disponibles. Cliente de Docker sin daemon.
+## Mapa del código
+- `internal/mission` (carga estricta), `internal/check` (aserciones), `internal/game` (validar, XP), `internal/progress`.
+- `internal/emu/*` (emulador; se compila a WASM: nada de `os/exec` ni `net`), `internal/api` (puente JSON), `cmd/forja-wasm`.
+- `internal/real` (sondas de solo lectura, kind, escenario, propiedad), `internal/server` (`forja ui`), `cmd/forja`.
+- `internal/golden` + `test/golden/` (salida real capturada en CI, comparada con el emulador).
+- `web/` (TypeScript + xterm.js; `make web`, `make e2e`).
+- Pruebas reales: `test/real/*.sh`, solo en CI o devcontainer (crean y borran contenedores y un clúster kind).
+
+## Cómo obtener datos de la CI desde esta sesión
+- `gh api repos/mapinedad/forja/actions/...` funciona para leer runs, jobs y logs. La descarga de artefactos está bloqueada por el proxy: `real.yml` vuelca el golden en el log (`=== GOLDEN ...`).
+- No se pueden borrar ramas por la API; `git push --delete` tampoco funcionó.
+
+## Entorno conocido
+- Go 1.27.5, Node 22 y Google Chrome disponibles (Playwright local: `FORJA_CHROME=1 npx playwright test`). Cliente de Docker sin daemon.
+- Registros de contenedores (Docker Hub, ghcr.io), dl.k8s.io y CDNs de Playwright bloqueados: lo real se prueba en Actions.
 - `proxy.golang.org` y `sum.golang.org` accesibles desde el 2026-12-24; `git` contra github.com, npm y PyPI funcionan.
 
 ## Idioma
