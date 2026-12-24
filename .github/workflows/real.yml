@@ -61,6 +61,6 @@ jobs:
         with: { node-version: "lts/*" }
       - name: levanta el devcontainer y ejecuta las pruebas reales dentro
         run: |
-          # shellcheck disable=SC2016 # las variables se expanden dentro del contenedor, no aquí
           npx --yes @devcontainers/cli@0.93.0 up --workspace-folder .
+          # shellcheck disable=SC2016 # las variables se expanden dentro del contenedor, no aquí
           npx --yes @devcontainers/cli@0.93.0 exec --workspace-folder . bash -lc 'export PATH="$HOME/.local/bin:$(go env GOPATH)/bin:$PATH"; forja doctor; make test-real'
