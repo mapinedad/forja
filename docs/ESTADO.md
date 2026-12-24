@@ -51,7 +51,7 @@
 | Unitarias, `-race`, fuzz (30 s × 9 objetivos) | ✓ | `ci.yml` › go |
 | Accesibilidad (axe-core, WCAG 2.2 AA) | ✓ sin violaciones graves ni críticas | `seguridad.spec.ts` |
 | govulncheck, npm audit, gitleaks, licencias, SBOM | ✓ | `security.yml` |
-| macOS y Windows | ✓ compilación + unitarias | `ci.yml` › multiplataforma. **Sin pruebas reales automáticas** (limitación de los runners) |
+| macOS y Windows | ✓ compilación + unitarias | Windows en cada push; macOS verde en `dffa410`. Desde entonces corre solo en `main` y cada semana, porque en ramas el runner de macOS no se asignó a tiempo y GitHub canceló el job. **Sin pruebas reales automáticas** (limitación de los runners) |
 
 ## Hallazgos de la fase 1
 - **YAML adversario (corregido):** un `mision.yaml` de 60 KB con 12 000 claves agotaba la memoria de go-yaml (más de 700 MB). Ahora `internal/yamlseguro` valida la estructura antes de decodificar, tanto en misiones como en `kubectl apply` del emulador.
@@ -68,7 +68,7 @@
 - Borrar la rama `tmp-digests`: la creé para resolver digests y el proxy de esta sesión no me deja borrarla.
 
 **Técnico:**
-- Ajustar los `requisitos` de RAM y CPU de las misiones con las mediciones de la CI (las líneas `MEDICION` del log de `real.yml`).
+- Requisitos medidos en la CI (`MEDICION` en `real.yml`, run del commit `22db783`): el contenedor `forja-web` usa 5,3 MiB y el nodo kind 564,5 MiB y 6 % de CPU en reposo con 3 réplicas. Los valores declarados (256 MB y 2048 MB) los cubren con margen; se afinarán cuando haya más misiones.
 - El devcontainer instala solo lo que necesita la fase 1 (Docker, Go, kind, kubectl, Helm). OpenTofu y ansible-core entran en sus fases (6 y 7). **Desviación** respecto al plan, que los listaba en la fase 1.
 - Pruebas reales en macOS y Windows/WSL2: solo manuales.
 - Amenazas sin cubrir todavía: T4 (política de manifiestos), T9 (límites de contenedores propios), T12 (releases firmadas), T13 (aviso de puerto público).

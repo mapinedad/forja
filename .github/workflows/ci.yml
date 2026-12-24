@@ -3,6 +3,8 @@ on:
   push:
     branches: [main, "fase-*"]
   pull_request:
+  schedule:
+    - cron: "37 7 * * 4" # semanal (incluye macOS)
 permissions:
   contents: read
 concurrency:
@@ -54,12 +56,25 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: playwright-resultados, path: web/test-results, retention-days: 7 }
-  multiplataforma:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod, cache: true }
+      - name: compila el CLI y ejecuta las pruebas unitarias (sin Docker ni kind)
+        shell: bash
+        run: |
+          go build -o bin/forja ./cmd/forja
+          go test -short -count=1 ./internal/... ./cmd/...
+          ./bin/forja list
+  macos:
+    # Solo en main y en la ejecución semanal: en ramas de trabajo el runner de macOS tardó más de
+    # 15 min en asignarse y GitHub canceló el job (24-12-2026).
+    if: github.ref == 'refs/heads/main' || github.event_name == 'schedule'
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
