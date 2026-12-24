@@ -1,8 +1,8 @@
 # Estado del proyecto
 
-**Fase actual:** 1, corte vertical. **Terminada; pendiente de tu aprobación** para empezar la fase 2.
+**Fase actual:** 1, corte vertical. **Terminada y fusionada** (PR #1, `55f3485`). La fase 2 espera tu aprobación.
 **Última actualización:** 2026-12-24
-**Rama:** `fase-1` (sin fusionar a `main`; `main` tiene el diseño de la fase 0).
+**Rama:** `main` (fase 1). Sitio publicado en https://mapinedad.github.io/forja/.
 
 ## Decisiones tomadas
 | ID | Decisión | Fecha |
@@ -61,11 +61,11 @@
 
 ## Pendiente
 **Requiere acción tuya:**
-- Aprobar la fase 1 y fusionar el PR #1 (`fase-1` → `main`).
-- Activar GitHub Pages con origen "GitHub Actions" (*Settings → Pages*) para publicar el sitio. `pages.yml` solo corre en `main`.
-- Activar *Private vulnerability reporting* en el repositorio (`/settings/security_analysis` del repo). La API confirma que sigue desactivado (`{"enabled":false}`). El correo de contacto (terransoftware@gmail.com) ya está en `SECURITY.md` y `CODE_OF_CONDUCT.md`.
+- Aprobar el inicio de la fase 2.
 - Prueba manual en un Codespace real ([lista de verificación](CODESPACES.md)).
-- Borrar la rama `tmp-digests`: la creé para resolver digests y el proxy de esta sesión no me deja borrarla.
+- Borrar las ramas `fase-1` (ya fusionada) y `tmp-digests`: el proxy de esta sesión no me deja borrarlas.
+
+**Hecho el 2026-12-24:** PR #1 fusionado, GitHub Pages activo con origen "GitHub Actions", *Private vulnerability reporting* activado (la API devuelve `{"enabled":true}`), correo de contacto en `SECURITY.md` y `CODE_OF_CONDUCT.md`.
 
 **Técnico:**
 - Requisitos medidos en la CI (`MEDICION` en `real.yml`, run del commit `22db783`): el contenedor `forja-web` usa 5,3 MiB y el nodo kind 564,5 MiB y 6 % de CPU en reposo con 3 réplicas. Los valores declarados (256 MB y 2048 MB) los cubren con margen; se afinarán cuando haya más misiones.
