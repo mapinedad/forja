@@ -2,9 +2,12 @@
 
 ## Reportar una vulnerabilidad
 
-**No abras un issue público.** Usa el reporte privado de GitHub: pestaña **Security** → **Report a vulnerability** de este repositorio. Incluye los pasos para reproducirla y el impacto.
+**No abras un issue público.** Usa una de estas vías:
 
-> Pendiente para los mantenedores: activar *Private vulnerability reporting* en *Settings → Code security* y publicar un correo de contacto alternativo.
+1. Reporte privado de GitHub: pestaña **Security** → **Report a vulnerability** de este repositorio.
+2. Correo a **terransoftware@gmail.com** con el asunto «Seguridad Forja».
+
+Incluye los pasos para reproducirla y el impacto.
 
 Objetivo de respuesta: acuse de recibo en 7 días y evaluación inicial en 14.
 

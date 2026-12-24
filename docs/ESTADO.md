@@ -61,9 +61,9 @@
 
 ## Pendiente
 **Requiere acción tuya:**
-- Aprobar la fase 1 y decidir si fusiono `fase-1` → `main` (mediante PR).
+- Aprobar la fase 1 y fusionar el PR #1 (`fase-1` → `main`).
 - Activar GitHub Pages con origen "GitHub Actions" (*Settings → Pages*) para publicar el sitio. `pages.yml` solo corre en `main`.
-- Activar *Private vulnerability reporting* (*Settings → Code security*) y darme un correo de contacto para `SECURITY.md` y `CODE_OF_CONDUCT.md` (hoy pone `[PENDIENTE: ...]`).
+- Activar *Private vulnerability reporting* en el repositorio (`/settings/security_analysis` del repo). La API confirma que sigue desactivado (`{"enabled":false}`). El correo de contacto (terransoftware@gmail.com) ya está en `SECURITY.md` y `CODE_OF_CONDUCT.md`.
 - Prueba manual en un Codespace real ([lista de verificación](CODESPACES.md)).
 - Borrar la rama `tmp-digests`: la creé para resolver digests y el proxy de esta sesión no me deja borrarla.
 
