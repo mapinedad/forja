@@ -1,0 +1,14 @@
+name: resolver-digests-temporal
+on: { push: { branches: [tmp-digests] } }
+permissions: { contents: read }
+jobs:
+  r:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          for i in nginx:alpine nginx:stable-alpine nginx:mainline-alpine nginx:1.28-alpine nginx:1.29-alpine nginx:1.30-alpine nginx:1.31-alpine mcr.microsoft.com/devcontainers/base:ubuntu-24.04 kindest/node:v1.37.0; do
+            echo "== $i"; docker buildx imagetools inspect "$i" --format '{{json .Manifest.Digest}}' || echo "NO EXISTE"
+          done
+          docker run --rm nginx:mainline-alpine nginx -v
+          docker run --rm nginx:stable-alpine nginx -v
+          docker version --format '{{.Server.Version}}'; kind version || true; kubectl version --client || true; go version; node --version
