@@ -42,6 +42,6 @@ Al asignar la dirección, el kernel añade solo la ruta de su red (`10.99.0.0/24
 ## Errores comunes
 
 - **Sin sudo**: «Operation not permitted».
-- **Olvidar `up`**: la interfaz existe pero está apagada.
+- **Olvidar `up`**: la interfaz existe pero está apagada, y añadir la ruta falla con «Device for nexthop is not up».
 - **Máscara olvidada** (`ip addr add 10.99.0.1 dev br-forja`): se asigna como /32.
 - **Rutas que desaparecen**: lo hecho con `ip` no sobrevive a un reinicio; en un servidor se configura en netplan, systemd-networkd o NetworkManager.

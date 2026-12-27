@@ -42,6 +42,30 @@ Sondas disponibles (solo lectura, argv fijo):
 - `docker.contenedor` + `nombre`: el documento de `docker container inspect`.
 - `kube.objeto` + `tipo` (`deployment`, `replicaset`, `pod`, `service`, `namespace`) + `nombre` + `namespace`: el documento de `kubectl get -o json` en el clúster `forja`.
 
+Sondas del **taller** (exigen `requisitos.taller: true`; definidas en `internal/taller`):
+
+| Sonda | Parámetros | Documento |
+|---|---|---|
+| `taller.archivo` | `ruta`, `formato` opcional (`yaml`, `json`) | `tipo`, `modo` (`640`), `propietario`, `grupo`, `tamano`, `contenido`, `lineas`; en directorios `entradas` y `num_entradas`; con formato, `datos` o `error_formato` |
+| `taller.usuario` / `taller.grupo` | `nombre` | `uid`, `gid`, `home`, `shell`, `grupos` / `gid`, `miembros` |
+| `taller.procesos` | — | `por_comando["sleep 900"]` → `usuario`, `estado`, `cuenta` |
+| `taller.entorno` | `nombre` opcional (orden a resolver) | entorno de una terminal de login nueva: `variables`, `path`, `comando` |
+| `taller.git` | `ruta` | `rama`, `ramas`, `remotas`, `commits` (`arbol`, `padres`, `mensaje`), `mensajes`, `seguidos`, `estado` (`limpio`, `preparados`, `modificados`, `sin_seguimiento`, `ignorados`, `conflictos`), `remotos`, `operacion` |
+| `taller.puertos` | — | `tcp["8000"].alcance` (`todas`, `local` o la IP), `udp[...]` |
+| `taller.resolucion` | `nombre` | `direcciones` |
+| `taller.certificado`* | `ruta` (`.crt`; la clave, misma ruta `.key`) | `cn`, `san`, `dias`, `autofirmado`, `clave_coincide` |
+| `taller.red`* | — | `interfaces` (`tipo`, `activa`, `direcciones`), `rutas` |
+| `taller.cortafuegos`* | — | `tablas["inet filtro"].CADENA` → `gancho`, `politica`, `reglas` |
+
+\* Solo modo real: no se permiten en misiones con modo emulado.
+
+Escenario del taller (todo son **datos**: Forja ejecuta órdenes fijas, nunca texto de la misión como código):
+
+- `escenario.archivos`: archivos y directorios iniciales (`ruta`, `contenido`, `modo`, `propietario` `forja`/`root`, `dir`).
+- `escenario.repositorios`: repositorios Git con su historia (`commits` con `mensaje`, `rama`, `desde`, `archivos`, `borrar`, `solo_remoto`; `remoto` crea un repositorio desnudo enlazado como `origin`). Autor y fechas fijos: los hashes son reproducibles.
+- `escenario.servicios`: servicios del catálogo (`web`). La misión debe declarar su imagen en `imagenes`.
+- `requisitos.capacidades: [NET_ADMIN]`: el taller puede cambiar su propia red (solo misiones sin modo emulado).
+
 Cada afirmación tiene una `ruta` y **un** operador:
 
 | Operador | Ejemplo |
@@ -50,7 +74,8 @@ Cada afirmación tiene una `ruta` y **un** operador:
 | `igual` / `distinto` | `{ ruta: spec.replicas, igual: 3 }` (los tipos importan: `"8080"` ≠ `8080`) |
 | `coincide` | expresión regular RE2 (máx. 256 caracteres) |
 | `mayor_igual` / `menor_igual` | números |
-| `contiene` | subcadena o elemento de una lista |
+| `contiene` | subcadena, elemento de una lista o clave de un mapa |
+| `no_contiene` | lo contrario (se cumple si el valor no existe) |
 | `cuenta` | número de valores de una ruta con `[*]` |
 
 Rutas: `a.b`, `a["clave/rara"]`, `a[0]`, `a[*].b`. Con `[*]`, todas las coincidencias deben cumplir el operador. Añade `mensaje` para explicar al jugador qué falló.
@@ -61,7 +86,7 @@ Cinco secciones `##` obligatorias: **Caso real**, **Concepto**, **Reto**, **Solu
 
 ## Soluciones de prueba
 
-- Comandos simples, uno por línea, sin tuberías ni variables: el emulador reproduce las mismas líneas.
+- Son scripts de bash (`set -euo pipefail`). En misiones del taller se ejecutan **dentro del taller como el jugador**: `forja shell < solucion.sh` en modo real y la terminal emulada en modo emulado. Deben terminar con código 0 también en la incorrecta (usa `|| true` si una orden falla a propósito).
 - `correcta.sh` debe dejar el estado listo para validar (p. ej. `kubectl rollout status`).
 - `incorrecta.sh` debe reproducir un **error común real** (puerto invertido, réplicas de menos...), no algo absurdo.
 
