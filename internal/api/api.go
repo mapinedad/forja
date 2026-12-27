@@ -44,6 +44,7 @@ type resumen struct {
 type args struct {
 	ID        string `json:"id"`
 	Linea     string `json:"linea"`
+	Cancelar  bool   `json:"cancelar,omitempty"`
 	Ruta      string `json:"ruta"`
 	Contenido string `json:"contenido"`
 	JSON      string `json:"json"`
@@ -124,6 +125,10 @@ func (m *Motor) despachar(metodo string, a args) (any, error) {
 		}
 		return map[string]string{"id": x.ID}, nil
 	case "exec":
+		if a.Cancelar {
+			s.Cancelar()
+			return emu.Salida{Cwd: s.Sh.Cwd, Usuario: s.Sh.Usuario}, nil
+		}
 		return s.Exec(a.Linea), nil
 	case "validar":
 		inf, xp, err := s.Validar(a.ID)

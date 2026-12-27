@@ -1,0 +1,10 @@
+{
+  "entradas": {
+    "notas.txt": "archivo"
+  },
+  "grupo": "forja",
+  "modo": "755",
+  "num_entradas": 1,
+  "propietario": "forja",
+  "tipo": "directorio"
+}

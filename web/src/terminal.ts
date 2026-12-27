@@ -2,8 +2,17 @@
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 
-const PROMPT = "\x1b[1;32mforja\x1b[0m:\x1b[1;34m~\x1b[0m$ ";
 const MAX_LINEA = 8 * 1024;
+
+/** Prompt al estilo de Debian: usuario@taller:directorio$ (o # para root). */
+export function promptDe(usuario: string, cwd: string): string {
+  const home = usuario === "root" ? "/root" : `/home/${usuario}`;
+  const dir = cwd === home ? "~" : cwd.startsWith(home + "/") ? "~" + cwd.slice(home.length) : cwd;
+  const fin = usuario === "root" ? "#" : "$";
+  return `\x1b[1;32m${usuario}@taller\x1b[0m:\x1b[1;34m${dir}\x1b[0m${fin} `;
+}
+
+const PS2 = "> ";
 
 export class Consola {
   readonly term: Terminal;
@@ -14,6 +23,10 @@ export class Consola {
   private pos = 0;
   private ocupada = false;
   private cola: string[] = [];
+  private ps1 = promptDe("forja", "/home/forja");
+  private continuar = false;
+  /** Se llama con Ctrl+C mientras se escribe una orden de varias líneas. */
+  onCancelar: () => void = () => {};
   /** Comandos completados (lo usan las pruebas e2e para sincronizarse). */
   comandos = 0;
 
@@ -46,8 +59,18 @@ export class Consola {
     this.term.write(s);
   }
 
+  /** Actualiza el prompt tras cada orden (directorio, usuario y si falta texto). */
+  ponerPrompt(usuario: string | undefined, cwd: string | undefined, continuar: boolean) {
+    if (usuario && cwd) this.ps1 = promptDe(usuario, cwd);
+    this.continuar = continuar;
+  }
+
+  private get promptActual(): string {
+    return this.continuar ? PS2 : this.ps1;
+  }
+
   prompt() {
-    this.term.write(PROMPT);
+    this.term.write(this.promptActual);
   }
 
   enfocar() {
@@ -65,7 +88,7 @@ export class Consola {
   }
 
   private redibujar() {
-    this.term.write("\r\x1b[2K" + PROMPT + this.linea);
+    this.term.write("\r\x1b[2K" + this.promptActual + this.linea);
     const atras = this.linea.length - this.cursor;
     if (atras > 0) this.term.write(`\x1b[${atras}D`);
   }
@@ -132,6 +155,10 @@ export class Consola {
         this.term.write("^C\r\n");
         this.linea = "";
         this.cursor = 0;
+        if (this.continuar) {
+          this.continuar = false;
+          this.onCancelar();
+        }
         this.prompt();
         return;
       case "\x0c": // Ctrl+L

@@ -18,6 +18,7 @@ import (
 	"github.com/mapinedad/forja/internal/emu/sim"
 	"github.com/mapinedad/forja/internal/emu/vfs"
 	"github.com/mapinedad/forja/internal/game"
+	"github.com/mapinedad/forja/internal/limits"
 	"github.com/mapinedad/forja/internal/mission"
 	"github.com/mapinedad/forja/internal/probe"
 	"github.com/mapinedad/forja/internal/progress"
@@ -52,21 +53,24 @@ type Salida struct {
 	Informe *game.Informe `json:"informe,omitempty"`
 	Cwd     string        `json:"cwd,omitempty"`
 	Usuario string        `json:"usuario,omitempty"`
+	// Continuar pide otra línea (prompt secundario «> »): la orden está a medio escribir.
+	Continuar bool `json:"continuar,omitempty"`
 }
 
 // Sesion es el estado completo de una partida emulada.
 type Sesion struct {
-	Cat     *mission.Catalogo
-	Prog    *progress.Progreso
-	clock   *sim.Clock
-	rng     *sim.RNG
-	Docker  *docker.Docker
-	Kube    *kube.Cluster
-	FS      *vfs.FS
-	Sis     *shell.Sistema
-	Sh      *shell.Shell
-	Activa  string
-	informe *game.Informe
+	Cat       *mission.Catalogo
+	Prog      *progress.Progreso
+	clock     *sim.Clock
+	rng       *sim.RNG
+	Docker    *docker.Docker
+	Kube      *kube.Cluster
+	FS        *vfs.FS
+	Sis       *shell.Sistema
+	Sh        *shell.Shell
+	Activa    string
+	informe   *game.Informe
+	pendiente string
 }
 
 // NuevaSesion crea una partida. seed hace determinista la generación de IDs (pruebas).
@@ -266,9 +270,20 @@ func (s *Sesion) Pista(id string) (int, string, error) {
 	return i + 1, m.Pistas[i], nil
 }
 
+// Cancelar descarta una orden a medio escribir (Ctrl+C en el prompt secundario).
+func (s *Sesion) Cancelar() { s.pendiente = "" }
+
 // Exec ejecuta una línea (o un bloque) de la terminal emulada.
 func (s *Sesion) Exec(line string) Salida {
 	s.informe = nil
+	if s.pendiente != "" {
+		line = s.pendiente + "\n" + line
+		s.pendiente = ""
+	}
+	if len(line) <= limits.MaxArchivoVirtual && shell.Incompleta(line) {
+		s.pendiente = line
+		return Salida{Continuar: true, Cwd: s.Sh.Cwd, Usuario: s.Sh.Usuario}
+	}
 	r := s.Sh.Exec(line)
 	if strings.TrimSpace(line) != "" {
 		s.Kube.Tick(time.Second)

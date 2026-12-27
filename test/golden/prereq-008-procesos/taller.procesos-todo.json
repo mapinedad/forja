@@ -1,0 +1,20 @@
+{
+  "por_comando": {
+    "/sbin/docker-init -- sleep infinity": {
+      "cuenta": 1,
+      "estado": "S",
+      "usuario": "root"
+    },
+    "sleep 900": {
+      "cuenta": 1,
+      "estado": "S",
+      "usuario": "forja"
+    },
+    "sleep infinity": {
+      "cuenta": 1,
+      "estado": "S",
+      "usuario": "root"
+    }
+  },
+  "total": 3
+}

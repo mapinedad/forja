@@ -1,0 +1,9 @@
+{
+  "contenido": "# Configuración de forja-app\nnombre=forja-app\npuerto=9090\nmodo=produccion\nregistro=info\n",
+  "grupo": "forja",
+  "lineas": 5,
+  "modo": "644",
+  "propietario": "forja",
+  "tamano": 89,
+  "tipo": "archivo"
+}

@@ -1,0 +1,9 @@
+{
+  "contenido": "#!/bin/bash\necho \"Hola, $NOMBRE\"\n",
+  "grupo": "forja",
+  "lineas": 2,
+  "modo": "744",
+  "propietario": "forja",
+  "tamano": 33,
+  "tipo": "archivo"
+}

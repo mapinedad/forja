@@ -1,0 +1,11 @@
+{
+  "entradas": {
+    "app-2026.log": "archivo",
+    "db-2026.log": "archivo"
+  },
+  "grupo": "forja",
+  "modo": "755",
+  "num_entradas": 2,
+  "propietario": "forja",
+  "tipo": "directorio"
+}

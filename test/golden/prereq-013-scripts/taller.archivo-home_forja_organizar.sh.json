@@ -1,0 +1,9 @@
+{
+  "contenido": "#!/bin/bash\nset -euo pipefail\nfor f in ~/entrada/*.log; do\n  nombre=$(basename \"$f\")\n  anio=${nombre##*-}\n  anio=${anio%.log}\n  mkdir -p ~/salida/\"$anio\"\n  mv \"$f\" ~/salida/\"$anio\"/\n  echo \"movido $nombre\"\ndone\n",
+  "grupo": "forja",
+  "lineas": 10,
+  "modo": "744",
+  "propietario": "forja",
+  "tamano": 211,
+  "tipo": "archivo"
+}

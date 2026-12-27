@@ -1,0 +1,18 @@
+{
+  "path": [
+    "/usr/local/bin",
+    "/usr/bin",
+    "/bin",
+    "/usr/local/games",
+    "/usr/games"
+  ],
+  "variables": {
+    "HOME": "/home/forja",
+    "HOSTNAME": "taller",
+    "LANG": "C.UTF-8",
+    "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games",
+    "PWD": "/",
+    "SHLVL": "1",
+    "_": "/usr/bin/env"
+  }
+}

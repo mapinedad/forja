@@ -145,6 +145,15 @@ func (s *Shell) Login(usuario string) {
 type Resultado struct {
 	Out  string
 	Code int
+	// Incompleta indica que falta texto para cerrar la orden (comillas, if, heredoc...): la
+	// terminal debe pedir otra línea con el prompt secundario, como bash.
+	Incompleta bool
+}
+
+// Incompleta indica si src es una orden a medio escribir.
+func Incompleta(src string) bool {
+	_, err := syntax.NewParser(syntax.Variant(syntax.LangBash)).Parse(strings.NewReader(src), "")
+	return err != nil && syntax.IsIncomplete(err)
 }
 
 // Exec analiza y ejecuta una línea (o un bloque de varias líneas).
@@ -160,6 +169,9 @@ func (s *Shell) Exec(src string) Resultado {
 	s.pasos = 0
 	s.Editar, s.Limpiar = "", false
 	s.term = w
+	if Incompleta(src) {
+		return Resultado{Incompleta: true}
+	}
 	code := s.EjecutarScript(src, "", nil, w, w, nil)
 	return Resultado{Out: out.String(), Code: code}
 }
