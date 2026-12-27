@@ -54,6 +54,7 @@
 ## Hallazgos de la fase 2a
 - **Fidelidad**: el primer golden de las 29 misiones coincidió con el emulador sin cambios; los fallos encontrados vinieron de pruebas e2e (heredoc tecleado línea a línea, acentos en Playwright) y de Windows (finales de línea CRLF: ahora `.gitattributes` fuerza LF).
 - **Docker real**: `ip route add` sobre una interfaz apagada falla con «Device for nexthop is not up»; ahora figura en los errores comunes de P-024.
+- **Error de fidelidad reportado por el usuario (2026-12-27)**: con `docker run -d nginx:1.30-alpine -p 8080:80 --name forja-web` (opciones después de la imagen), el emulador dejaba el contenedor `Up` con un nombre aleatorio. En Docker real esas opciones son el comando del contenedor, que termina con código 2. Ahora el contenedor termina según su comando, con los valores reales capturados en `test/golden/docker-comandos/`. Cuando falta el contenedor, el informe remite a `docker ps -a`, y la pista 2 de docker-001 avisa de que las opciones van antes de la imagen.
 - **Presupuesto WASM**: el emulador creció de 1,7 a 2,4 MB gzip. Sin inlining se recuperó un 12 %, pero la terminal tarda 11,3 s a 2 Mbps (máximo 12). **La fase 2b no cabe sin recortar o dividir el motor** (ver pendientes).
 
 ## Fase 1: qué se entregó

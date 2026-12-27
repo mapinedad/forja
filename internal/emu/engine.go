@@ -43,6 +43,8 @@ var imagenesConocidas = map[string]docker.Imagen{
 			"/docker-entrypoint.sh: Configuration complete; ready for start up",
 			"[emulador] nginx/1.30.9 arrancado y escuchando en el puerto 80",
 		},
+		Servidores: []string{"nginx", "nginx-debug"},
+		ErrorExec:  "/docker-entrypoint.sh: exec: line 47: ",
 	},
 }
 

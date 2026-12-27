@@ -1,0 +1,1 @@
+{"args":["-p","8080:80","--name","forja-web"],"status":"exited","exit_code":2,"logs":"/docker-entrypoint.sh: exec: line 47: illegal option -p"}

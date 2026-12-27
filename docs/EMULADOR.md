@@ -54,6 +54,17 @@ Simulada: el taller (`172.30.0.2`) en la red de Forja con el DNS interno de Dock
 
 Mensajes de error: reproducen los de Docker 28 en lo esencial, pero pueden diferir en detalles.
 
+**Comando tras la imagen.** Lo que va después de la imagen en `docker run` es el comando del contenedor (`docker run [OPCIONES] IMAGEN [COMANDO] [ARG...]`). Solo `nginx` y `nginx-debug` (o ningún comando) dejan el contenedor de nginx en ejecución. Con otro comando el contenedor termina al momento, igual que en Docker real:
+
+| Comando | Estado | `docker logs` |
+|---|---|---|
+| `-p 8080:80 …` (opciones de `docker run` escritas tras la imagen) | `Exited (2)` | `/docker-entrypoint.sh: exec: line 47: illegal option -p` |
+| `echo hola` | `Exited (0)` | `hola` |
+| `sh`, `ash`, `true` | `Exited (0)` | (vacío) |
+| cualquier otro, p. ej. `bash` | `Exited (127)` | `/docker-entrypoint.sh: exec: line 47: bash: not found` |
+
+Los casos `-p`, `echo`, `sh` y `bash` se comparan con Docker real (`test/real/docker-comandos.sh` → `test/golden/docker-comandos/`). Lo demás es una aproximación: el emulador no tiene el sistema de archivos de la imagen. Por ejemplo, `ls` también daría `127`, cuando en Alpine existe.
+
 **Comparado con la salida real (golden)** en `docker container inspect`: `Name`, `State.Status`, `State.Running`, `State.ExitCode`, `Config.Image`, `Config.Cmd`, `Config.Entrypoint`, `Config.ExposedPorts`, `Config.StopSignal`, `HostConfig.PortBindings`, `HostConfig.RestartPolicy.Name`, `HostConfig.AutoRemove`.
 
 **No se emula:** redes definidas por el usuario, volúmenes, `exec`, `build` (llega en la fase 3), límites de recursos, Compose (fase 3). `NetworkSettings` depende del host y no se compara.

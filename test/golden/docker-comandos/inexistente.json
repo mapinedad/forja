@@ -1,0 +1,1 @@
+{"args":["bash"],"status":"exited","exit_code":127,"logs":"/docker-entrypoint.sh: exec: line 47: bash: not found"}

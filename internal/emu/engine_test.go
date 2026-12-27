@@ -102,12 +102,22 @@ func TestDockerFlujos(t *testing.T) {
 		{"docker inspect nada", 1, "No such object"},
 		{"docker frobnicar", 1, "no es un comando"},
 		{"docker run -d --name forja-web -p 99999:80 nginx:1.30-alpine", 125, "puerto de host inválido"},
+		// Opciones tras la imagen: son el comando del contenedor, que termina al momento.
+		{"docker run -d nginx:1.30-alpine -p 8080:80 --name forja-web", 0, ""},
+		{"docker ps", 0, "CONTAINER ID"},
+		{"docker ps -a", 0, "Exited ("},
 	}
 	for _, p := range pasos {
 		sal := s.Exec(p.cmd)
 		if sal.Code != p.code || !strings.Contains(sal.Out, p.has) {
 			t.Errorf("%q: code=%d (quiero %d) salida:\n%s", p.cmd, sal.Code, p.code, sal.Out)
 		}
+	}
+	if s.Docker.InspectNombre("forja-web") != nil {
+		t.Error("--name tras la imagen no debe nombrar el contenedor")
+	}
+	if out := s.Exec("docker ps").Out; strings.Contains(out, "Up ") {
+		t.Errorf("el contenedor con comando «-p 8080:80 …» no debe seguir en ejecución:\n%s", out)
 	}
 }
 

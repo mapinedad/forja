@@ -38,7 +38,7 @@ validacion:
         mensaje: El contenedor no usa la imagen nginx:1.30-alpine.
 pistas:
   - "El comando para crear y arrancar un contenedor es `docker run`. Mira `docker run --help`: necesitas que corra en segundo plano, que tenga nombre y que publique un puerto."
-  - "Las opciones son `-d` (segundo plano), `--name forja-web` y `-p PUERTO_HOST:PUERTO_CONTENEDOR`. nginx escucha en el puerto 80 dentro del contenedor."
+  - "Las opciones son `-d` (segundo plano), `--name forja-web` y `-p PUERTO_HOST:PUERTO_CONTENEDOR`. nginx escucha en el puerto 80 dentro del contenedor. Las opciones van **antes** de la imagen: lo que escribas después de `nginx:1.30-alpine` se le pasa al contenedor como comando."
   - "`docker run -d --name forja-web -p 8080:80 nginx:1.30-alpine`"
 pruebas:
   correcta: solucion/correcta.sh

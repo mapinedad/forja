@@ -28,7 +28,13 @@ type Imagen struct {
 	Env          []string
 	StopSignal   string
 	Logs         []string
-	local        bool
+	// Servidores son los comandos que dejan el contenedor en ejecución (p. ej. nginx).
+	// Con otro comando el contenedor termina, como en Docker real.
+	Servidores []string
+	// ErrorExec es el prefijo con que el ENTRYPOINT informa de que no pudo ejecutar el comando
+	// (salida real capturada en test/golden/docker-comandos).
+	ErrorExec string
+	local     bool
 }
 
 // Ref devuelve repo:tag.
@@ -57,6 +63,35 @@ type Contenedor struct {
 	Cmd        []string
 	AutoRemove bool
 	Labels     map[string]string
+	salida     []string // lo que escribió el proceso principal (docker logs)
+}
+
+// terminar decide qué pasa al arrancar con el comando efectivo: si el contenedor sigue en
+// ejecución o, si termina, con qué código y qué escribe. Casos comparados con la salida real
+// en test/golden/docker-comandos; el resto se documenta en docs/EMULADOR.md.
+func (c *Contenedor) terminar() (sigue bool, code int, salida []string) {
+	cmd := c.cmd()
+	if len(cmd) == 0 {
+		return true, 0, c.img.Logs
+	}
+	for _, s := range c.img.Servidores {
+		if cmd[0] == s {
+			return true, 0, c.img.Logs
+		}
+	}
+	switch cmd[0] {
+	case "echo":
+		return false, 0, []string{strings.Join(cmd[1:], " ")}
+	case "sh", "ash", "true":
+		// Sin terminal (-it), el shell no tiene nada que leer y termina.
+		return false, 0, nil
+	}
+	if len(cmd[0]) >= 2 && cmd[0][0] == '-' && !strings.ContainsRune("-acl", rune(cmd[0][1])) {
+		// `exec "$@"` del ENTRYPOINT recibe una opción: suele ser una opción de docker run
+		// escrita después de la imagen.
+		return false, 2, []string{c.img.ErrorExec + "illegal option -" + string(cmd[0][1])}
+	}
+	return false, 127, []string{c.img.ErrorExec + cmd[0] + ": not found"}
 }
 
 // Docker es el daemon emulado.
@@ -298,6 +333,19 @@ func (d *Docker) run(args []string, arrancar bool) Resultado {
 	if f.Bool("--detach") {
 		return ok(salidaPull + c.ID + "\n")
 	}
+	if c.Estado == "exited" {
+		// Primer plano con un comando que termina: docker run muestra su salida y
+		// devuelve su código de salida.
+		out := salidaPull
+		for _, l := range c.salida {
+			out += l + "\n"
+		}
+		code := c.ExitCode
+		if c.AutoRemove {
+			d.quitar(c)
+		}
+		return Resultado{Out: out, Code: code}
+	}
 	// Primer plano: el emulador no puede bloquear la terminal. Simula Ctrl+C.
 	var b strings.Builder
 	b.WriteString(salidaPull)
@@ -349,6 +397,11 @@ func (d *Docker) arrancar(c *Contenedor) Resultado {
 	c.Estado, c.ExitCode = "running", 0
 	c.Iniciado = d.clock.Now()
 	c.Finalizado = time.Time{}
+	sigue, code, salida := c.terminar()
+	c.salida = salida
+	if !sigue {
+		c.Estado, c.ExitCode, c.Finalizado = "exited", code, d.clock.Now()
+	}
 	return Resultado{}
 }
 
@@ -512,7 +565,10 @@ func (d *Docker) logs(args []string) Resultado {
 	if c.Iniciado.IsZero() {
 		return ok("")
 	}
-	out := strings.Join(c.img.Logs, "\n") + "\n"
+	out := ""
+	for _, l := range c.salida {
+		out += l + "\n"
+	}
 	if f.Bool("--follow") {
 		out += "[emulador] --follow no se emula: se muestra la salida acumulada.\n"
 	}

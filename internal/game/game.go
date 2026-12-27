@@ -87,6 +87,9 @@ func (inf Informe) Texto() string {
 			}
 			if falla {
 				fmt.Fprintf(&b, "✗ %s %s: no existe\n", v.Sonda, v.Objeto)
+				if v.Sonda == mission.SondaDockerContenedor {
+					fmt.Fprintf(&b, "  Mira la columna NAMES de `docker ps -a`: ahí ves cómo se llama cada contenedor y si terminó (Exited).\n")
+				}
 			} else {
 				fmt.Fprintf(&b, "✓ %s %s: no existe, como se pide\n", v.Sonda, v.Objeto)
 				continue
