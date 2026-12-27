@@ -45,7 +45,8 @@ var (
 	reUsuario    = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
 	reOrden      = regexp.MustCompile(`^[A-Za-z0-9._+-]{1,64}$`)
 	reModo       = regexp.MustCompile(`^0?[0-7]{3,4}$`)
-	sondasTaller = map[string]bool{taller.SondaArchivo: true, taller.SondaUsuario: true, taller.SondaGrupo: true, taller.SondaProcesos: true, taller.SondaEntorno: true, taller.SondaGit: true}
+	sondasTaller = map[string]bool{taller.SondaArchivo: true, taller.SondaUsuario: true, taller.SondaGrupo: true, taller.SondaProcesos: true, taller.SondaEntorno: true, taller.SondaGit: true, taller.SondaPuertos: true, taller.SondaResolucion: true}
+	reHost       = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$`)
 	reImageRef   = regexp.MustCompile(`^[a-z0-9]+([._/-][a-z0-9]+)*(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?$`)
 	rutas        = map[string]bool{"prereq": true, "docker": true, "kubernetes": true, "helm": true, "iac": true, "ansible": true, "cicd": true, "obs": true, "seguridad": true, "proyectos": true}
 	modos        = map[string]bool{ModoEmulado: true, ModoCodespaces: true, ModoLocal: true}
@@ -99,6 +100,8 @@ type Escenario struct {
 	Namespace string  `yaml:"namespace,omitempty" json:"namespace,omitempty"`
 	PSA       string  `yaml:"psa,omitempty" json:"psa,omitempty"`
 	Limpiar   Limpiar `yaml:"limpiar" json:"limpiar"`
+	// Servicios auxiliares de la red de Forja (catálogo cerrado: internal/taller/red.go).
+	Servicios []string `yaml:"servicios,omitempty" json:"servicios,omitempty"`
 	// Repositorios Git iniciales (declarativos; se construyen antes de sembrar los archivos).
 	Repositorios []taller.RepoSemilla `yaml:"repositorios,omitempty" json:"repositorios,omitempty"`
 	// Archivos que se siembran en el taller al empezar (datos, nunca órdenes).
@@ -302,6 +305,24 @@ func (m *Mision) validate() error {
 	if len(e.Archivos) > 0 && !r.Taller {
 		add("escenario.archivos exige requisitos.taller: true")
 	}
+	for _, sv := range e.Servicios {
+		def, ok := taller.Servicios[sv]
+		if !ok {
+			add("escenario.servicios: servicio desconocido %q", sv)
+			continue
+		}
+		if !r.Taller {
+			add("escenario.servicios exige requisitos.taller: true")
+		}
+		ref, dig, _ := strings.Cut(def.Imagen, "@")
+		fijada := false
+		for _, im := range m.Imagenes {
+			fijada = fijada || (im.Ref == ref && im.Digest == dig)
+		}
+		if !fijada {
+			add("escenario.servicios: la misión debe declarar la imagen %s con su digest en imagenes", ref)
+		}
+	}
 	if len(e.Repositorios) > 5 {
 		add("escenario.repositorios: máximo 5")
 	}
@@ -350,7 +371,7 @@ func (m *Mision) validate() error {
 			if !r.Cluster {
 				add("validación %d: kube.objeto exige requisitos.cluster: true", i)
 			}
-		case taller.SondaArchivo, taller.SondaUsuario, taller.SondaGrupo, taller.SondaProcesos, taller.SondaEntorno, taller.SondaGit:
+		case taller.SondaArchivo, taller.SondaUsuario, taller.SondaGrupo, taller.SondaProcesos, taller.SondaEntorno, taller.SondaGit, taller.SondaPuertos, taller.SondaResolucion:
 			if !r.Taller {
 				add("validación %d: %s exige requisitos.taller: true", i, v.Sonda)
 			}
@@ -361,6 +382,10 @@ func (m *Mision) validate() error {
 				}
 				if v.Formato != "" && v.Formato != "yaml" && v.Formato != "json" {
 					add("validación %d: formato debe ser yaml o json", i)
+				}
+			case taller.SondaResolucion:
+				if !reHost.MatchString(v.Nombre) {
+					add("validación %d: nombre de host inválido %q", i, v.Nombre)
 				}
 			case taller.SondaGit:
 				if !rutaTallerValida(v.Ruta) {

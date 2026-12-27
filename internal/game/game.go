@@ -60,6 +60,8 @@ func objeto(v mission.Validacion) string {
 		return v.Ruta
 	case "taller.procesos":
 		return "procesos del taller"
+	case "taller.puertos":
+		return "puertos en escucha del taller"
 	case "taller.entorno":
 		if v.Nombre != "" {
 			return "entorno de una terminal nueva (orden " + v.Nombre + ")"

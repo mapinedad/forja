@@ -186,6 +186,9 @@ func (e *Entorno) prepararTaller(ctx context.Context, m *mission.Mision, log fun
 	if err != nil || code != 0 {
 		return fmt.Errorf("no se pudo crear el taller: %s %v", strings.TrimSpace(se), err)
 	}
+	if err := e.prepararServicios(ctx, m); err != nil {
+		return err
+	}
 	for _, rs := range m.Escenario.Repositorios {
 		for _, paso := range taller.Pasos(rs) {
 			if len(paso.Archivos) > 0 {
@@ -330,4 +333,52 @@ func (e *Entorno) Shell(ctx context.Context, interactivo bool) (int, error) {
 		return 1, err
 	}
 	return 0, nil
+}
+
+// prepararServicios recrea los contenedores auxiliares de la misión en la red de Forja.
+func (e *Entorno) prepararServicios(ctx context.Context, m *mission.Mision) error {
+	if err := e.borrarServicios(ctx); err != nil {
+		return err
+	}
+	for _, nombre := range m.Escenario.Servicios {
+		sv := taller.Servicios[nombre]
+		_, se, code, err := e.R.Run(ctx, "docker", "run", "--detach", "--name", sv.Contenedor, "--label", docker.LabelMision+"="+m.ID,
+			"--network", TallerRed, "--network-alias", sv.Alias, "--memory", "64m", "--pids-limit", "64", sv.Imagen)
+		if err != nil || code != 0 {
+			return fmt.Errorf("no se pudo arrancar el servicio %s: %s %v", nombre, strings.TrimSpace(se), err)
+		}
+		var as []mission.ArchivoSemilla
+		for rel, contenido := range sv.Archivos {
+			as = append(as, mission.ArchivoSemilla{Ruta: sv.Raiz + "/" + rel, Contenido: contenido, Propietario: "root", Modo: "0644"})
+		}
+		sort.Slice(as, func(i, j int) bool { return as[i].Ruta < as[j].Ruta })
+		arch, err := tarSemillas(as, e.Ahora())
+		if err != nil {
+			return err
+		}
+		if _, se, code, err := e.runIn(ctx, arch, "docker", "cp", "--archive", "-", sv.Contenedor+":/"); err != nil || code != 0 {
+			return fmt.Errorf("no se pudo copiar el contenido del servicio %s: %s %v", nombre, strings.TrimSpace(se), err)
+		}
+	}
+	return nil
+}
+
+// borrarServicios elimina los contenedores auxiliares que lleven la etiqueta de Forja.
+func (e *Entorno) borrarServicios(ctx context.Context) error {
+	for _, sv := range taller.Servicios {
+		ic, err := e.infoContenedor(ctx, sv.Contenedor)
+		if err != nil {
+			return err
+		}
+		if ic == nil {
+			continue
+		}
+		if ic.Labels[docker.LabelMision] == "" {
+			return fmt.Errorf("ya existe un contenedor %q que Forja no creó; por seguridad no se toca", sv.Contenedor)
+		}
+		if _, se, code, err := e.R.Run(ctx, "docker", "rm", "-f", sv.Contenedor); err != nil || code != 0 {
+			return fmt.Errorf("docker rm %s: %s %v", sv.Contenedor, se, err)
+		}
+	}
+	return nil
 }

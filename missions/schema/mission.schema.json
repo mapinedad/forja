@@ -297,6 +297,14 @@
               }
             }
           }
+        },
+        "servicios": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "web"
+            ]
+          }
         }
       }
     },
@@ -320,7 +328,9 @@
               "taller.grupo",
               "taller.procesos",
               "taller.entorno",
-              "taller.git"
+              "taller.git",
+              "taller.puertos",
+              "taller.resolucion"
             ]
           },
           "nombre": {

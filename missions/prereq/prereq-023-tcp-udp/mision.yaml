@@ -1,0 +1,41 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-023-tcp-udp
+ruta: prereq
+nivel: 1
+titulo: "TCP, UDP y sockets en escucha"
+resumen: "Distingue TCP de UDP: levanta un servicio de cada tipo y encuéntralos con ss."
+conceptos: [P-023]
+prerequisitos: [prereq-020-ip-puertos]
+modos: [emulado, codespaces, local]
+xp: 50
+duracion_min: 15
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+validacion:
+  - sonda: taller.puertos
+    afirmar:
+      - ruta: "tcp[\"7000\"]"
+        existe: true
+        mensaje: "Debe haber un socket TCP en escucha en el puerto 7000."
+      - ruta: "udp[\"5353\"]"
+        existe: true
+        mensaje: "Debe haber un socket UDP en el puerto 5353 (nc necesita -u para UDP)."
+      - ruta: "tcp[\"5353\"]"
+        existe: false
+        mensaje: "El 5353 debía ser UDP, no TCP."
+pistas:
+  - "`ss -tln` muestra los sockets TCP en escucha y `ss -uln` los UDP. `nc` usa TCP salvo que le pongas `-u`."
+  - "Para TCP: `nc -dlk 0.0.0.0 7000 &`. Para UDP añade `u` a las opciones: `nc -dlku 0.0.0.0 5353 &`."
+  - "`nc -dlk 0.0.0.0 7000 &`, `nc -dlku 0.0.0.0 5353 &` y `ss -tuln`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

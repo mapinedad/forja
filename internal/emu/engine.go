@@ -122,6 +122,7 @@ func (s *Sesion) nuevoTaller() {
 	shell.Texto(s.Sis.Comandos)
 	shell.SistemaCmds(s.Sis.Comandos)
 	shell.Paquetes(s.Sis.Comandos)
+	shell.Red(s.Sis.Comandos)
 	git.Registrar(s.Sis.Comandos)
 	jq.Registrar(s.Sis.Comandos)
 	s.Sis.Comandos["docker"] = func(c *shell.Ctx) int {
@@ -213,6 +214,7 @@ func (s *Sesion) Iniciar(id string) (*mission.Mision, error) {
 // prepararTaller recrea el taller, construye los repositorios y siembra los archivos del escenario.
 func (s *Sesion) prepararTaller(m *mission.Mision) {
 	s.nuevoTaller()
+	s.Sis.ActivarServicios(m.Escenario.Servicios)
 	ej := ejecutorEmulado{s}
 	for _, rs := range m.Escenario.Repositorios {
 		for _, p := range taller.Pasos(rs) {

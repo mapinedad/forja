@@ -393,6 +393,11 @@ func (e *Entorno) Plan(ctx context.Context, ms []*mission.Mision, todo bool) ([]
 		if existe, nuestro, _ := e.tallerNuestro(ctx); existe && nuestro {
 			plan = append(plan, Objeto{"taller", taller.Contenedor, "contenedor del taller de Forja"})
 		}
+		for _, sv := range taller.Servicios {
+			if ic, _ := e.infoContenedor(ctx, sv.Contenedor); ic != nil && ic.Labels[docker.LabelMision] != "" {
+				plan = append(plan, Objeto{"taller", sv.Contenedor, "servicio auxiliar del taller"})
+			}
+		}
 	}
 	if todo {
 		if ok, _ := e.clusterExiste(ctx); ok {
@@ -439,7 +444,7 @@ func (e *Entorno) Ejecutar(ctx context.Context, plan []Objeto, ms []*mission.Mis
 				return fmt.Errorf("kubectl delete namespace %s: %s %v", o.Nombre, se, err)
 			}
 		case "taller":
-			if existe, nuestro, err := e.tallerNuestro(ctx); err != nil || !existe || !nuestro {
+			if ic, err := e.infoContenedor(ctx, o.Nombre); err != nil || ic == nil || ic.Labels[docker.LabelMision] == "" {
 				continue
 			}
 			if _, se, code, err := e.R.Run(ctx, "docker", "rm", "-f", o.Nombre); err != nil || code != 0 {
