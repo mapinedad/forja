@@ -74,6 +74,17 @@ func TestShell(t *testing.T) {
 	}
 }
 
+func TestIncompleta(t *testing.T) {
+	for src, quiere := range map[string]bool{
+		"echo 'hola": true, "if true; then": true, "cat > f <<'EOF'": true, "cat > f <<EOF\nlinea": true,
+		"cat > f <<'EOF'\n#!/bin/bash\nEOF": false, "cat <<-FIN\n\tx\n\tFIN": false, "echo hola": false, "for x in a; do": true,
+	} {
+		if Incompleta(src) != quiere {
+			t.Errorf("Incompleta(%q) = %v", src, !quiere)
+		}
+	}
+}
+
 func TestScriptsYProcesos(t *testing.T) {
 	sh := nuevo(t)
 	pasos := []struct{ src, contiene string }{

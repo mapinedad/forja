@@ -1,0 +1,63 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-042-json-jq
+ruta: prereq
+nivel: 1
+titulo: "JSON y consultas con jq"
+resumen: "Extrae y transforma datos de un JSON con jq: filtros, select, construcción de arrays y salida en bruto."
+conceptos: [P-042]
+prerequisitos: [prereq-040-yaml]
+modos: [emulado, codespaces, local]
+xp: 70
+duracion_min: 20
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+  archivos:
+    - ruta: /home/forja/datos/servicios.json
+      contenido: |
+        {
+          "servicios": [
+            {"nombre": "web", "puerto": 80, "activo": true, "equipo": "frontend"},
+            {"nombre": "api", "puerto": 8080, "activo": true, "equipo": "backend"},
+            {"nombre": "cache", "puerto": 6379, "activo": false, "equipo": "backend"},
+            {"nombre": "db", "puerto": 5432, "activo": true, "equipo": "datos"}
+          ]
+        }
+validacion:
+  - sonda: taller.archivo
+    ruta: /home/forja/activos.txt
+    afirmar:
+      - ruta: "contenido"
+        igual: "web\napi\ndb\n"
+        mensaje: "activos.txt debe tener los nombres de los servicios activos, uno por línea y sin comillas (jq -r)."
+  - sonda: taller.archivo
+    ruta: /home/forja/backend.json
+    formato: json
+    afirmar:
+      - ruta: "error_formato"
+        existe: false
+        mensaje: "backend.json no es un JSON válido."
+      - ruta: "datos[*]"
+        cuenta: 2
+        mensaje: "backend.json debe ser un array con dos números."
+      - ruta: "datos[0]"
+        igual: 8080
+        mensaje: "El primer puerto de backend es 8080."
+      - ruta: "datos[1]"
+        igual: 6379
+        mensaje: "El segundo puerto de backend es 6379."
+pistas:
+  - "`jq FILTRO archivo` aplica el filtro. `.servicios[]` recorre la lista y `.nombre` saca un campo. Prueba primero `jq . datos/servicios.json`."
+  - "`select(condición)` deja pasar solo lo que cumple la condición. `-r` imprime las cadenas sin comillas. Rodear un filtro con `[ ]` junta los resultados en un array."
+  - "`jq -r '.servicios[] | select(.activo) | .nombre' datos/servicios.json > activos.txt` y `jq '[.servicios[] | select(.equipo == \"backend\") | .puerto]' datos/servicios.json > backend.json`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

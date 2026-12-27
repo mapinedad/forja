@@ -150,10 +150,42 @@ type Resultado struct {
 	Incompleta bool
 }
 
-// Incompleta indica si src es una orden a medio escribir.
+// Incompleta indica si src es una orden a medio escribir: comillas o bloques sin cerrar, o un
+// heredoc cuyo delimitador aún no ha aparecido (el analizador lo daría por vacío).
 func Incompleta(src string) bool {
-	_, err := syntax.NewParser(syntax.Variant(syntax.LangBash)).Parse(strings.NewReader(src), "")
-	return err != nil && syntax.IsIncomplete(err)
+	f, err := syntax.NewParser(syntax.Variant(syntax.LangBash)).Parse(strings.NewReader(src), "")
+	if err != nil {
+		return syntax.IsIncomplete(err)
+	}
+	falta := false
+	syntax.Walk(f, func(n syntax.Node) bool {
+		r, ok := n.(*syntax.Redirect)
+		if !ok || (r.Op != syntax.Hdoc && r.Op != syntax.DashHdoc) || r.Word == nil || falta {
+			return !falta
+		}
+		ini, fin := int(r.Word.Pos().Offset()), int(r.Word.End().Offset())
+		if ini < 0 || fin > len(src) || ini >= fin {
+			return true
+		}
+		delim := strings.NewReplacer(`'`, "", `"`, "", `\`, "").Replace(src[ini:fin])
+		resto := src[fin:]
+		if i := strings.IndexByte(resto, '\n'); i >= 0 {
+			resto = resto[i+1:]
+		} else {
+			resto = ""
+		}
+		for _, l := range strings.Split(resto, "\n") {
+			if r.Op == syntax.DashHdoc {
+				l = strings.TrimLeft(l, "\t")
+			}
+			if l == delim {
+				return true
+			}
+		}
+		falta = true
+		return false
+	})
+	return falta
 }
 
 // Exec analiza y ejecuta una línea (o un bloque de varias líneas).

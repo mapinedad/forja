@@ -1,0 +1,9 @@
+{
+  "contenido": "puerto=8443\nmax_conexiones=100\nregistro=info\n",
+  "grupo": "forja",
+  "lineas": 3,
+  "modo": "644",
+  "propietario": "forja",
+  "tamano": 45,
+  "tipo": "archivo"
+}

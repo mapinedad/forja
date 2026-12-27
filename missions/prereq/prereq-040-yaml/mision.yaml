@@ -1,0 +1,72 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-040-yaml
+ruta: prereq
+nivel: 0
+titulo: "Arregla un archivo YAML"
+resumen: "Corrige un YAML roto: indentación con espacios, listas, mapas y tipos de datos (números, booleanos y cadenas)."
+conceptos: [P-040]
+prerequisitos: [prereq-004-editar]
+modos: [emulado, codespaces, local]
+xp: 50
+duracion_min: 15
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+  archivos:
+    - ruta: /home/forja/app/config.yaml
+      contenido: |
+        nombre: tienda
+        version: "2"
+        activo: si
+        puertos:
+        - 80
+          - 443
+        base_de_datos:
+        	host: db.forja.test
+validacion:
+  - sonda: taller.archivo
+    ruta: /home/forja/app/config.yaml
+    formato: yaml
+    afirmar:
+      - ruta: "error_formato"
+        existe: false
+        mensaje: "config.yaml no es un YAML válido todavía (el detalle está en «obtenido»)."
+      - ruta: "datos.nombre"
+        igual: "tienda"
+        mensaje: "nombre debe ser la cadena tienda."
+      - ruta: "datos.version"
+        igual: 2
+        mensaje: "version debe ser el NÚMERO 2, no la cadena \"2\"."
+      - ruta: "datos.activo"
+        igual: true
+        mensaje: "activo debe ser el booleano true (si no es un booleano en YAML 1.2)."
+      - ruta: "datos.puertos[*]"
+        cuenta: 2
+        mensaje: "puertos debe ser una lista con dos elementos."
+      - ruta: "datos.puertos[0]"
+        igual: 80
+        mensaje: "El primer puerto debe ser 80."
+      - ruta: "datos.puertos[1]"
+        igual: 443
+        mensaje: "El segundo puerto debe ser 443."
+      - ruta: "datos.base_de_datos.host"
+        igual: "db.forja.test"
+        mensaje: "base_de_datos debe ser un mapa con host: db.forja.test."
+      - ruta: "datos.base_de_datos.usuario"
+        igual: "admin"
+        mensaje: "Añade usuario: admin dentro de base_de_datos."
+pistas:
+  - "YAML no admite tabuladores para sangrar: usa espacios, siempre la misma cantidad por nivel. Los elementos de una lista van en la misma columna, cada uno con «- »."
+  - "Las comillas convierten cualquier cosa en cadena: `\"2\"` es texto, `2` es un número. Los booleanos son `true` y `false` (en YAML 1.2, `si` o `yes` son texto)."
+  - "Reescribe el archivo con `version: 2`, `activo: true`, los dos puertos sangrados igual bajo `puertos:` y `host` y `usuario` con dos espacios bajo `base_de_datos:`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

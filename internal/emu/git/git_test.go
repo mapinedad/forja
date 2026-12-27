@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -61,8 +62,8 @@ func TestHashesIgualQueGitReal(t *testing.T) {
 	sh := nuevo(t)
 	ejecutar(t, sh, guion)
 	emu := ejecutar(t, sh, "cd ~/proyecto && git log --format='%T %s' && git ls-files -s && git status --porcelain --ignored")
-	if _, err := exec.LookPath("git"); err != nil {
-		t.Skip("git no está instalado: solo se comprueba el emulador")
+	if _, err := exec.LookPath("git"); err != nil || runtime.GOOS == "windows" {
+		t.Skip("sin git en un sistema tipo Unix: solo se comprueba el emulador")
 	}
 	dir := t.TempDir()
 	home := filepath.Join(dir, "home")

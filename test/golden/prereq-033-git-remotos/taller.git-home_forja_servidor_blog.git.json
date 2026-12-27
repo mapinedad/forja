@@ -1,0 +1,43 @@
+{
+  "bare": true,
+  "commits": [
+    {
+      "arbol": "7bfb383f3ebbe96035049c3ae751be94d6708786",
+      "commit": "ef5104fc5a5afd8e4d2940db4a4126ec15a9017e",
+      "mensaje": "Nuevo artículo sobre Git",
+      "padres": 1
+    },
+    {
+      "arbol": "95bce0719f2201644b8ae4f2dba5df1d0c3bb5eb",
+      "commit": "c2990a6d8747f676b5f2a1d37d8a5fed5411ae98",
+      "mensaje": "Corrige la portada",
+      "padres": 1
+    },
+    {
+      "arbol": "5f53607ec752fd58b34065d148805ce9e8c8cac6",
+      "commit": "88477bdf3546383ee959d41ea55538248b8e285a",
+      "mensaje": "Primer artículo",
+      "padres": 0
+    }
+  ],
+  "etiquetas": {},
+  "mensajes": [
+    "Nuevo artículo sobre Git",
+    "Corrige la portada",
+    "Primer artículo"
+  ],
+  "num_commits": 3,
+  "rama": "main",
+  "ramas": {
+    "borrador": {
+      "arbol": "aacf2890c21e9dbc622012ced0056506d5c3acba",
+      "commit": "041d7d2945a58d398225a9a22095641bbc5299a7"
+    },
+    "main": {
+      "arbol": "7bfb383f3ebbe96035049c3ae751be94d6708786",
+      "commit": "ef5104fc5a5afd8e4d2940db4a4126ec15a9017e"
+    }
+  },
+  "remotas": {},
+  "remotos": {}
+}

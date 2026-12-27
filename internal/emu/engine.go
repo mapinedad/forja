@@ -14,6 +14,7 @@ import (
 
 	"github.com/mapinedad/forja/internal/emu/docker"
 	"github.com/mapinedad/forja/internal/emu/git"
+	"github.com/mapinedad/forja/internal/emu/jq"
 	"github.com/mapinedad/forja/internal/emu/kube"
 	"github.com/mapinedad/forja/internal/emu/shell"
 	"github.com/mapinedad/forja/internal/emu/sim"
@@ -122,6 +123,7 @@ func (s *Sesion) nuevoTaller() {
 	shell.SistemaCmds(s.Sis.Comandos)
 	shell.Paquetes(s.Sis.Comandos)
 	git.Registrar(s.Sis.Comandos)
+	jq.Registrar(s.Sis.Comandos)
 	s.Sis.Comandos["docker"] = func(c *shell.Ctx) int {
 		r := s.Docker.Exec(c.Args[1:])
 		io.WriteString(c.Out, r.Out)

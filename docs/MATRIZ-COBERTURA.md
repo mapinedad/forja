@@ -18,7 +18,7 @@
 | Conceptos con laboratorio planificado | 185 |
 | Conceptos **sin laboratorio viable** hoy | 9 |
 | Conceptos con modo Emulado / Codespaces / Local | 106 / 182 / 181 |
-| Conceptos **construidos** (misión en `missions/` probada en CI) | **20** |
+| Conceptos **construidos** (misión en `missions/` probada en CI) | **23** |
 
 
 ## Cobertura de los temarios oficiales
@@ -180,7 +180,7 @@ Columnas: **N** = nivel (0 Fundamentos … 4 Master). **Modos**: E = emulado web
 | P-005 | Pipes, redirección y grep | 0 | P-004 | `prereq-005-pipes` | E C L | [doc](https://www.gnu.org/software/bash/manual/bash.html) | — | **Construido** (F1) |
 | P-020 | Direcciones IP, puertos y localhost | 0 | P-001 | `prereq-020-ip-puertos` | E C L | [doc](https://www.rfc-editor.org/rfc/rfc791) | — | Pendiente: planificado F2 |
 | P-030 | Control de versiones: init, add, commit | 0 | P-003 | `prereq-030-git-commit` | E C L | [doc](https://git-scm.com/book/es/v2) | — | **Construido** (F1) |
-| P-040 | YAML: mapas, listas, escalares e indentación | 0 | P-004 | `prereq-040-yaml` | E C L | [doc](https://yaml.org/spec/1.2.2/) | — | Pendiente: planificado F2 |
+| P-040 | YAML: mapas, listas, escalares e indentación | 0 | P-004 | `prereq-040-yaml` | E C L | [doc](https://yaml.org/spec/1.2.2/) | — | **Construido** (F1) |
 | P-006 | Permisos y propietarios (chmod, chown) | 1 | P-003 | `prereq-006-permisos` | E C L | [doc](https://man7.org/linux/man-pages/man1/chmod.1.html) | — | **Construido** (F1) |
 | P-007 | Usuarios, grupos y sudo | 1 | P-006 | `prereq-007-usuarios` | E C L | [doc](https://man7.org/linux/man-pages/man8/useradd.8.html) | — | **Construido** (F1) |
 | P-008 | Procesos y señales (ps, kill, top) | 1 | P-005 | `prereq-008-procesos` | E C L | [doc](https://man7.org/linux/man-pages/man1/ps.1.html) | — | **Construido** (F1) |
@@ -193,8 +193,8 @@ Columnas: **N** = nivel (0 Fundamentos … 4 Master). **Modos**: E = emulado web
 | P-032 | Ramas y fusiones (branch, switch, merge) | 1 | P-031 | `prereq-032-git-ramas` | E C L | [doc](https://git-scm.com/docs/git-merge) | — | **Construido** (F1) |
 | P-033 | Remotos, push, pull y pull requests — En E el remoto es simulado | 1 | P-032 | `prereq-033-git-remotos` | E C L | [doc](https://git-scm.com/docs/git-push) | — | **Construido** (F1) |
 | P-035 | .gitignore y no versionar secretos | 1 | P-030 | `prereq-035-gitignore` | E C L | [doc](https://git-scm.com/docs/gitignore) | — | **Construido** (F1) |
-| P-041 | YAML multidocumento, bloques literales y anclas | 1 | P-040 | `prereq-041-yaml-avanzado` | E C L | [doc](https://yaml.org/spec/1.2.2/) | — | Pendiente: planificado F2 |
-| P-042 | JSON y consultas con jq | 1 | P-040 | `prereq-042-json-jq` | E C L | [doc](https://jqlang.org/manual/) | — | Pendiente: planificado F2 |
+| P-041 | YAML multidocumento, bloques literales y anclas | 1 | P-040 | `prereq-041-yaml-avanzado` | E C L | [doc](https://yaml.org/spec/1.2.2/) | — | **Construido** (F1) |
+| P-042 | JSON y consultas con jq | 1 | P-040 | `prereq-042-json-jq` | E C L | [doc](https://jqlang.org/manual/) | — | **Construido** (F1) |
 | P-011 | systemd y journalctl | 2 | P-008 | `prereq-011-systemd` | C L | [doc](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html) | CKA-TS-1 | Pendiente: planificado F2 |
 | P-012 | Namespaces y cgroups de Linux (la base de los contenedores) | 2 | P-008 | `prereq-012-namespaces-cgroups` | C L | [doc](https://man7.org/linux/man-pages/man7/namespaces.7.html) | — | Pendiente: planificado F2 |
 | P-013 | Scripts de shell (condicionales, bucles, códigos de salida) | 2 | P-009 | `prereq-013-scripts` | E C L | [doc](https://www.gnu.org/software/bash/manual/bash.html) | — | **Construido** (F1) |

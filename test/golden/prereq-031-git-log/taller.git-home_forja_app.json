@@ -1,0 +1,52 @@
+{
+  "bare": false,
+  "commits": [
+    {
+      "arbol": "9f196be649a137036a9f0e076a8d70c22aaddaf8",
+      "commit": "ea0ecd9f14747c967c1e26287064a55a2e476f02",
+      "mensaje": "Añade el nivel de registro",
+      "padres": 1
+    },
+    {
+      "arbol": "5f7be7875bacd36ad23c5da291d8638dd35a861c",
+      "commit": "db874eb71fb2e5db93a5c1d4d433ef6ba4a0b2cf",
+      "mensaje": "Ajusta el timeout para las pruebas",
+      "padres": 1
+    },
+    {
+      "arbol": "b2fca0ab80aee9430174f9c6785c4fe06025b69e",
+      "commit": "39758f4da0d76388c713e0e332eecf210c9bea17",
+      "mensaje": "Configuración inicial de la API",
+      "padres": 0
+    }
+  ],
+  "estado": {
+    "conflictos": {},
+    "ignorados": {},
+    "limpio": true,
+    "modificados": {},
+    "preparados": {},
+    "sin_seguimiento": {}
+  },
+  "etiquetas": {},
+  "mensajes": [
+    "Añade el nivel de registro",
+    "Ajusta el timeout para las pruebas",
+    "Configuración inicial de la API"
+  ],
+  "num_commits": 3,
+  "operacion": "",
+  "rama": "main",
+  "ramas": {
+    "main": {
+      "arbol": "9f196be649a137036a9f0e076a8d70c22aaddaf8",
+      "commit": "ea0ecd9f14747c967c1e26287064a55a2e476f02"
+    }
+  },
+  "remotas": {},
+  "remotos": {},
+  "seguidos": {
+    "README.md": "593279293f0ed9980551031d1ed76a73dc772fec",
+    "app.conf": "9b921c3ca8bf93ab0042833e337d2577f98b43e1"
+  }
+}

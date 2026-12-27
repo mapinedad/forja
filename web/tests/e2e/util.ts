@@ -31,7 +31,13 @@ export async function esperarListo(page: Page) {
 export async function escribir(page: Page, cmd: string) {
   const antes = await page.evaluate(() => (window as any).__forja.consola.comandos as number);
   await page.locator(".xterm-helper-textarea").focus();
-  await page.keyboard.type(cmd, { delay: 2 });
-  await page.keyboard.press("Enter");
+  // Playwright no teclea de forma fiable caracteres no ASCII en xterm.js (en un teclado real sí
+  // funcionan): esas líneas se envían por la misma vía que el teclado, Consola.ejecutar.
+  if (/[^\x00-\x7f]/.test(cmd)) {
+    await page.evaluate((l) => (window as any).__forja.consola.ejecutar(l), cmd);
+  } else {
+    await page.keyboard.type(cmd, { delay: 2 });
+    await page.keyboard.press("Enter");
+  }
   await page.waitForFunction((n) => (window as any).__forja.consola.comandos > n, antes);
 }

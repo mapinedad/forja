@@ -1,0 +1,51 @@
+{
+  "bare": false,
+  "commits": [
+    {
+      "arbol": "3256b07815301dfd8d6caf4a69c18f9cfded5ea8",
+      "commit": "b6f94d6146312d31d442d035f96ef1eac0f0729b",
+      "mensaje": "Ignora secretos y archivos generados",
+      "padres": 1
+    },
+    {
+      "arbol": "891705a25be6d9362e68668c7c491c680f6749fb",
+      "commit": "a65e88246f91200c9b3882aa12e4d02c453663da",
+      "mensaje": "API inicial",
+      "padres": 0
+    }
+  ],
+  "estado": {
+    "conflictos": {},
+    "ignorados": {
+      ".env": true,
+      "app.log": true,
+      "config/secretos.env": true,
+      "node_modules/lib.js": true
+    },
+    "limpio": true,
+    "modificados": {},
+    "preparados": {},
+    "sin_seguimiento": {}
+  },
+  "etiquetas": {},
+  "mensajes": [
+    "Ignora secretos y archivos generados",
+    "API inicial"
+  ],
+  "num_commits": 2,
+  "operacion": "",
+  "rama": "main",
+  "ramas": {
+    "main": {
+      "arbol": "3256b07815301dfd8d6caf4a69c18f9cfded5ea8",
+      "commit": "b6f94d6146312d31d442d035f96ef1eac0f0729b"
+    }
+  },
+  "remotas": {},
+  "remotos": {},
+  "seguidos": {
+    ".gitignore": "4267dc836a3dc74e968287beb7bbc33f126c0809",
+    "config/app.json": "b1b4887c22ea7e63eec73c3ec29074d89a8a8cb2",
+    "servidor.js": "de863e8abe629cf9d93908fe63b69f662ebc8456"
+  }
+}

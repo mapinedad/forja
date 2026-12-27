@@ -1,5 +1,7 @@
 # Forja — tareas de desarrollo. Requiere Go (versión en go.mod) y Node LTS.
-GOFLAGS_WASM := -trimpath -ldflags="-s -w"
+# Sin inlining (-l): el WASM ocupa un 12 % menos (2522 → 2215 KB gzip, medido el 2026-12-27);
+# el emulador no es sensible a esa pérdida de velocidad. Decisión D16 en docs/ESTADO.md.
+GOFLAGS_WASM := -trimpath -gcflags=all=-l -ldflags="-s -w"
 GOROOT := $(shell go env GOROOT)
 FUZZTIME ?= 30s
 

@@ -1,0 +1,53 @@
+{
+  "bare": false,
+  "commits": [
+    {
+      "arbol": "bf7ca4d5c1c1ba221c429dc45214dde3f38ff5e9",
+      "commit": "2f39b0136603185dc2de2cd3fc933edb1aea68a7",
+      "mensaje": "Añade los descuentos",
+      "padres": 1
+    },
+    {
+      "arbol": "d081b3165c397950c600712f441324b8197e69fa",
+      "commit": "4ab0e851360e5dafe79092a6ce728c84ee369e63",
+      "mensaje": "Añade precios de envío",
+      "padres": 1
+    },
+    {
+      "arbol": "818898433767a1b515dcd48ed4643d9b1c707b28",
+      "commit": "192163740ca5d882e9cef1084f63fb5979163472",
+      "mensaje": "Catálogo inicial",
+      "padres": 0
+    }
+  ],
+  "estado": {
+    "conflictos": {},
+    "ignorados": {},
+    "limpio": true,
+    "modificados": {},
+    "preparados": {},
+    "sin_seguimiento": {}
+  },
+  "etiquetas": {},
+  "mensajes": [
+    "Añade los descuentos",
+    "Añade precios de envío",
+    "Catálogo inicial"
+  ],
+  "num_commits": 3,
+  "operacion": "",
+  "rama": "main",
+  "ramas": {
+    "main": {
+      "arbol": "bf7ca4d5c1c1ba221c429dc45214dde3f38ff5e9",
+      "commit": "2f39b0136603185dc2de2cd3fc933edb1aea68a7"
+    }
+  },
+  "remotas": {},
+  "remotos": {},
+  "seguidos": {
+    "catalogo.txt": "42162354cede7f6a2a211be8f500e3425758e53d",
+    "descuentos.txt": "ca8e49477704c27bde437d7615410f5db1aacbf2",
+    "envio.txt": "cdfd2bb8e0a8d0bbf8c8ec465eba54282981d2db"
+  }
+}
