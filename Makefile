@@ -64,7 +64,7 @@ test-real: build
 	bash test/real/misiones.sh test/golden-capturado
 	bash test/real/seguridad.sh
 	bash test/real/docker-comandos.sh test/golden-capturado
-	FORJA_GOLDEN_DIR=$(CURDIR)/test/golden-capturado go test ./internal/golden/ -run TestEmuladorIgualQueReal -v
+	FORJA_GOLDEN_DIR=$(CURDIR)/test/golden-capturado go test ./internal/golden/ -run 'TestEmuladorIgualQueReal|TestDockerComandosIgualQueReal' -v
 
 licencias:
 	cd web && npm run licencias
