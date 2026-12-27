@@ -67,6 +67,12 @@ func Sondear(ctx context.Context, ej Ejecutor, s Spec) (any, error) {
 		return puertos(ctx, ej)
 	case SondaResolucion:
 		return resolucion(ctx, ej, s.Nombre)
+	case SondaCertificado:
+		return certificado(ctx, ej, s.Ruta)
+	case SondaRed:
+		return red(ctx, ej)
+	case SondaCortafuegos:
+		return cortafuegos(ctx, ej)
 	}
 	return nil, fmt.Errorf("sonda del taller desconocida %q", s.Sonda)
 }

@@ -45,14 +45,17 @@ var (
 	reUsuario    = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
 	reOrden      = regexp.MustCompile(`^[A-Za-z0-9._+-]{1,64}$`)
 	reModo       = regexp.MustCompile(`^0?[0-7]{3,4}$`)
-	sondasTaller = map[string]bool{taller.SondaArchivo: true, taller.SondaUsuario: true, taller.SondaGrupo: true, taller.SondaProcesos: true, taller.SondaEntorno: true, taller.SondaGit: true, taller.SondaPuertos: true, taller.SondaResolucion: true}
-	reHost       = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$`)
-	reImageRef   = regexp.MustCompile(`^[a-z0-9]+([._/-][a-z0-9]+)*(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?$`)
-	rutas        = map[string]bool{"prereq": true, "docker": true, "kubernetes": true, "helm": true, "iac": true, "ansible": true, "cicd": true, "obs": true, "seguridad": true, "proyectos": true}
-	modos        = map[string]bool{ModoEmulado: true, ModoCodespaces: true, ModoLocal: true}
-	tiposKube    = map[string]bool{"deployment": true, "namespace": true, "pod": true, "service": true, "replicaset": true}
-	herramienta  = map[string]bool{"docker": true, "kind": true, "kubectl": true}
-	seccionesMD  = []string{"Caso real", "Concepto", "Reto", "Solución explicada", "Errores comunes"}
+	sondasTaller = map[string]bool{taller.SondaArchivo: true, taller.SondaUsuario: true, taller.SondaGrupo: true, taller.SondaProcesos: true, taller.SondaEntorno: true, taller.SondaGit: true, taller.SondaPuertos: true, taller.SondaResolucion: true,
+		taller.SondaCertificado: true, taller.SondaRed: true, taller.SondaCortafuegos: true}
+	soloReales  = map[string]bool{taller.SondaCertificado: true, taller.SondaRed: true, taller.SondaCortafuegos: true}
+	capacidades = map[string]bool{"NET_ADMIN": true}
+	reHost      = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$`)
+	reImageRef  = regexp.MustCompile(`^[a-z0-9]+([._/-][a-z0-9]+)*(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?$`)
+	rutas       = map[string]bool{"prereq": true, "docker": true, "kubernetes": true, "helm": true, "iac": true, "ansible": true, "cicd": true, "obs": true, "seguridad": true, "proyectos": true}
+	modos       = map[string]bool{ModoEmulado: true, ModoCodespaces: true, ModoLocal: true}
+	tiposKube   = map[string]bool{"deployment": true, "namespace": true, "pod": true, "service": true, "replicaset": true}
+	herramienta = map[string]bool{"docker": true, "kind": true, "kubectl": true}
+	seccionesMD = []string{"Caso real", "Concepto", "Reto", "Solución explicada", "Errores comunes"}
 )
 
 // Mision es el contenido declarativo de una misión.
@@ -89,6 +92,9 @@ type Requisitos struct {
 	Cluster      bool     `yaml:"cluster" json:"cluster"`
 	// Taller indica que la misión se juega en el taller (contenedor Linux propio de Forja).
 	Taller bool `yaml:"taller,omitempty" json:"taller,omitempty"`
+	// Capacidades extra del contenedor del taller (lista cerrada: NET_ADMIN, que solo afecta a la
+	// red propia del contenedor).
+	Capacidades []string `yaml:"capacidades,omitempty" json:"capacidades,omitempty"`
 }
 
 type Imagen struct {
@@ -342,6 +348,14 @@ func (m *Mision) validate() error {
 	if len(e.Repositorios) > 0 && !r.Taller {
 		add("escenario.repositorios exige requisitos.taller: true")
 	}
+	for _, cap := range r.Capacidades {
+		if !capacidades[cap] || !r.Taller {
+			add("requisitos.capacidades: %q no permitida (solo NET_ADMIN y en misiones del taller)", cap)
+		}
+	}
+	if len(r.Capacidades) > 0 && m.TieneModo(ModoEmulado) {
+		add("requisitos.capacidades solo tiene sentido en modo real")
+	}
 	if r.Taller && !contains(r.Herramientas, "docker") {
 		add("una misión del taller exige requisitos.herramientas: [docker] (el taller real es un contenedor)")
 	}
@@ -371,7 +385,11 @@ func (m *Mision) validate() error {
 			if !r.Cluster {
 				add("validación %d: kube.objeto exige requisitos.cluster: true", i)
 			}
-		case taller.SondaArchivo, taller.SondaUsuario, taller.SondaGrupo, taller.SondaProcesos, taller.SondaEntorno, taller.SondaGit, taller.SondaPuertos, taller.SondaResolucion:
+		case taller.SondaArchivo, taller.SondaUsuario, taller.SondaGrupo, taller.SondaProcesos, taller.SondaEntorno, taller.SondaGit, taller.SondaPuertos, taller.SondaResolucion,
+			taller.SondaCertificado, taller.SondaRed, taller.SondaCortafuegos:
+			if soloReales[v.Sonda] && m.TieneModo(ModoEmulado) {
+				add("validación %d: %s solo existe en modo real (quita el modo emulado)", i, v.Sonda)
+			}
 			if !r.Taller {
 				add("validación %d: %s exige requisitos.taller: true", i, v.Sonda)
 			}
@@ -382,6 +400,10 @@ func (m *Mision) validate() error {
 				}
 				if v.Formato != "" && v.Formato != "yaml" && v.Formato != "json" {
 					add("validación %d: formato debe ser yaml o json", i)
+				}
+			case taller.SondaCertificado:
+				if !rutaTallerValida(v.Ruta) || !strings.HasSuffix(v.Ruta, ".crt") {
+					add("validación %d: el certificado debe ser una ruta .crt (la clave, la misma con .key)", i)
 				}
 			case taller.SondaResolucion:
 				if !reHost.MatchString(v.Nombre) {
@@ -400,7 +422,7 @@ func (m *Mision) validate() error {
 					add("validación %d: nombre de orden inválido %q", i, v.Nombre)
 				}
 			}
-			if (v.Sonda != taller.SondaArchivo && v.Formato != "") || (v.Sonda != taller.SondaArchivo && v.Sonda != taller.SondaGit && v.Ruta != "") {
+			if (v.Sonda != taller.SondaArchivo && v.Formato != "") || (v.Sonda != taller.SondaArchivo && v.Sonda != taller.SondaGit && v.Sonda != taller.SondaCertificado && v.Ruta != "") {
 				add("validación %d: ruta solo vale para %s y %s, y formato solo para %s", i, taller.SondaArchivo, taller.SondaGit, taller.SondaArchivo)
 			}
 		default:

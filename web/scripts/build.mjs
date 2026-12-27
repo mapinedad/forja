@@ -28,6 +28,8 @@ await build({ entryPoints: ["src/worker.ts"], outfile: "dist/worker.js", bundle:
 cpSync("public", "dist", { recursive: true });
 cpSync("node_modules/@xterm/xterm/css/xterm.css", "dist/xterm.css");
 for (const f of ["forja.wasm", "wasm_exec.js", "misiones.json"]) cpSync(join(gen, f), join("dist", f));
+// Aviso de licencias de terceros (lo genera scripts/licencias-terceros.sh desde `make web`).
+if (existsSync(join(gen, "LICENCIAS-TERCEROS.txt"))) cpSync(join(gen, "LICENCIAS-TERCEROS.txt"), join("dist", "LICENCIAS-TERCEROS.txt"));
 
 // Service Worker: precarga todo (uso sin conexión) y versiona la caché por contenido.
 const archivos = readdirSync("dist").filter((f) => f !== "sw.js").sort();

@@ -8,10 +8,11 @@ ENV LANG=C.UTF-8
 ARG DEBIAN_FRONTEND=noninteractive
 
 # Herramientas de los laboratorios. `tree` NO se instala: lo instala el jugador en la misión de apt.
+# systemd se instala por systemctl y systemd-analyze (no arranca: el proceso 1 es docker-init).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       bash bind9-dnsutils ca-certificates curl git iproute2 jq less nano netcat-openbsd \
-      openssl procps sudo \
+      nftables openssl procps sudo systemd \
  && rm -rf /var/lib/apt/lists/*
 
 # Rama inicial de git: main (igual que el emulador). Sin esto, git init crea «master».

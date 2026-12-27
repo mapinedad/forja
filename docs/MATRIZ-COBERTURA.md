@@ -18,14 +18,14 @@
 | Conceptos con laboratorio planificado | 185 |
 | Conceptos **sin laboratorio viable** hoy | 9 |
 | Conceptos con modo Emulado / Codespaces / Local | 106 / 182 / 181 |
-| Conceptos **construidos** (misión en `missions/` probada en CI) | **27** |
+| Conceptos **construidos** (misión en `missions/` probada en CI) | **32** |
 
 
 ## Cobertura de los temarios oficiales
 
 | Examen | Competencias | Construidas | Con laboratorio planificado | Sin laboratorio viable | Sin mapear |
 |---|---|---|---|---|---|
-| CKA (Kubernetes v1.37) | 27 | 1 | 24 | 2 | 0 |
+| CKA (Kubernetes v1.37) | 27 | 2 | 23 | 2 | 0 |
 | CKAD (Kubernetes v1.37) | 23 | 1 | 22 | 0 | 0 |
 | CKS (Kubernetes v1.37) | 26 | 0 | 24 | 2 | 0 |
 | TA (Terraform Associate 004 (Terraform 1.12)) | 37 | 0 | 33 | 4 | 0 |
@@ -57,7 +57,7 @@
 | CKA-ST-1 | StorageClasses y aprovisionamiento dinámico | K-018 | Pendiente: laboratorio planificado (F4) |
 | CKA-ST-2 | Tipos de volumen, modos de acceso y políticas de reclamación | K-018 | Pendiente: laboratorio planificado (F4) |
 | CKA-ST-3 | Gestionar PV y PVC | K-018 | Pendiente: laboratorio planificado (F4) |
-| CKA-TS-1 | Diagnosticar clústeres y nodos | P-011, K-038, X-005 | Pendiente: laboratorio planificado (F2,10) |
+| CKA-TS-1 | Diagnosticar clústeres y nodos | P-011, K-038, X-005 | Construido (al menos un concepto) |
 | CKA-TS-2 | Diagnosticar componentes del clúster | K-037, X-005 | Pendiente: laboratorio planificado (F10) |
 | CKA-TS-3 | Monitorizar uso de recursos del clúster y aplicaciones | K-032, O-009 | Pendiente: laboratorio planificado (F4,9) |
 | CKA-TS-4 | Gestionar y evaluar flujos de salida de contenedores (logs) | K-011 | Pendiente: laboratorio planificado (F4) |
@@ -195,12 +195,12 @@ Columnas: **N** = nivel (0 Fundamentos … 4 Master). **Modos**: E = emulado web
 | P-035 | .gitignore y no versionar secretos | 1 | P-030 | `prereq-035-gitignore` | E C L | [doc](https://git-scm.com/docs/gitignore) | — | **Construido** (F1) |
 | P-041 | YAML multidocumento, bloques literales y anclas | 1 | P-040 | `prereq-041-yaml-avanzado` | E C L | [doc](https://yaml.org/spec/1.2.2/) | — | **Construido** (F1) |
 | P-042 | JSON y consultas con jq | 1 | P-040 | `prereq-042-json-jq` | E C L | [doc](https://jqlang.org/manual/) | — | **Construido** (F1) |
-| P-011 | systemd y journalctl | 2 | P-008 | `prereq-011-systemd` | C L | [doc](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html) | CKA-TS-1 | Pendiente: planificado F2 |
-| P-012 | Namespaces y cgroups de Linux (la base de los contenedores) | 2 | P-008 | `prereq-012-namespaces-cgroups` | C L | [doc](https://man7.org/linux/man-pages/man7/namespaces.7.html) | — | Pendiente: planificado F2 |
+| P-011 | systemd y journalctl | 2 | P-008 | `prereq-011-systemd` | C L | [doc](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html) | CKA-TS-1 | **Construido** (F1) |
+| P-012 | Namespaces y cgroups de Linux (la base de los contenedores) | 2 | P-008 | `prereq-012-namespaces-cgroups` | C L | [doc](https://man7.org/linux/man-pages/man7/namespaces.7.html) | — | **Construido** (F1) |
 | P-013 | Scripts de shell (condicionales, bucles, códigos de salida) | 2 | P-009 | `prereq-013-scripts` | E C L | [doc](https://www.gnu.org/software/bash/manual/bash.html) | — | **Construido** (F1) |
-| P-024 | NAT, rutas y puentes (base de las redes de contenedores) | 2 | P-023 | `prereq-024-nat` | C L | [doc](https://man7.org/linux/man-pages/man8/ip.8.html) | — | Pendiente: planificado F2 |
-| P-025 | TLS y certificados (openssl) | 2 | P-022 | `prereq-025-tls` | C L | [doc](https://www.rfc-editor.org/rfc/rfc8446) | — | Pendiente: planificado F2 |
-| P-026 | Cortafuegos básico (nftables) | 2 | P-024 | `prereq-026-firewall` | C L | [doc](https://wiki.nftables.org/) | — | Pendiente: planificado F2 |
+| P-024 | NAT, rutas y puentes (base de las redes de contenedores) | 2 | P-023 | `prereq-024-nat` | C L | [doc](https://man7.org/linux/man-pages/man8/ip.8.html) | — | **Construido** (F1) |
+| P-025 | TLS y certificados (openssl) | 2 | P-022 | `prereq-025-tls` | C L | [doc](https://www.rfc-editor.org/rfc/rfc8446) | — | **Construido** (F1) |
+| P-026 | Cortafuegos básico (nftables) | 2 | P-024 | `prereq-026-firewall` | C L | [doc](https://wiki.nftables.org/) | — | **Construido** (F1) |
 | P-034 | Conflictos de fusión y rebase | 2 | P-032 | `prereq-034-git-conflictos` | E C L | [doc](https://git-scm.com/docs/git-rebase) | — | **Construido** (F1) |
 
 ### Docker y Compose

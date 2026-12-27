@@ -145,6 +145,14 @@
         "taller": {
           "type": "boolean",
           "description": "La misión se juega en el taller (contenedor Linux propio de Forja)."
+        },
+        "capacidades": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "NET_ADMIN"
+            ]
+          }
         }
       }
     },
@@ -330,7 +338,10 @@
               "taller.entorno",
               "taller.git",
               "taller.puertos",
-              "taller.resolucion"
+              "taller.resolucion",
+              "taller.certificado",
+              "taller.red",
+              "taller.cortafuegos"
             ]
           },
           "nombre": {

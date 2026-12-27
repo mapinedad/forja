@@ -180,9 +180,13 @@ func (e *Entorno) prepararTaller(ctx context.Context, m *mission.Mision, log fun
 	if err := e.asegurarRed(ctx); err != nil {
 		return err
 	}
-	_, se, code, err := e.R.Run(ctx, "docker", "run", "--detach", "--name", taller.Contenedor, "--hostname", tallerHostname,
-		"--label", docker.LabelMision+"="+m.ID, "--network", TallerRed, "--init",
-		"--memory", tallerMemoria, "--pids-limit", tallerPids, "--cpus", tallerCPUs, ImagenTaller())
+	args := []string{"run", "--detach", "--name", taller.Contenedor, "--hostname", tallerHostname,
+		"--label", docker.LabelMision + "=" + m.ID, "--network", TallerRed, "--init",
+		"--memory", tallerMemoria, "--pids-limit", tallerPids, "--cpus", tallerCPUs}
+	for _, cap := range m.Requisitos.Capacidades {
+		args = append(args, "--cap-add", cap) // lista cerrada validada al cargar la misión
+	}
+	_, se, code, err := e.R.Run(ctx, "docker", append(args, ImagenTaller())...)
 	if err != nil || code != 0 {
 		return fmt.Errorf("no se pudo crear el taller: %s %v", strings.TrimSpace(se), err)
 	}

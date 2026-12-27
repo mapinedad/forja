@@ -1,0 +1,57 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-011-systemd
+ruta: prereq
+nivel: 2
+titulo: "Servicios con systemd"
+resumen: "Escribe una unidad de servicio de systemd con reinicio automático y habilítala para que arranque con el sistema."
+conceptos: [P-011]
+prerequisitos: [prereq-008-procesos]
+modos: [codespaces, local]
+xp: 90
+duracion_min: 25
+requisitos:
+  cpu: 1
+  ram_mb: 512
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+validacion:
+  - sonda: taller.archivo
+    ruta: /etc/systemd/system/forja-web.service
+    afirmar:
+      - ruta: "propietario"
+        igual: "root"
+        mensaje: "La unidad debe pertenecer a root (créala con sudo)."
+      - ruta: "contenido"
+        coincide: "(?m)^ExecStart=/usr/bin/nc -dlk 0\\.0\\.0\\.0 8080$"
+        mensaje: "ExecStart debe lanzar /usr/bin/nc -dlk 0.0.0.0 8080 (ruta absoluta)."
+      - ruta: "contenido"
+        coincide: "(?m)^User=forja$"
+        mensaje: "El servicio debe ejecutarse como el usuario forja, no como root."
+      - ruta: "contenido"
+        coincide: "(?m)^Restart=on-failure$"
+        mensaje: "Añade Restart=on-failure para que systemd lo reinicie si falla."
+      - ruta: "contenido"
+        coincide: "(?m)^\\[Install\\]$"
+        mensaje: "Falta la sección [Install]."
+      - ruta: "contenido"
+        coincide: "(?m)^WantedBy=multi-user\\.target$"
+        mensaje: "En [Install], WantedBy=multi-user.target."
+  - sonda: taller.archivo
+    ruta: /etc/systemd/system/multi-user.target.wants/forja-web.service
+    afirmar:
+      - ruta: "tipo"
+        igual: "enlace"
+        mensaje: "La unidad debe estar habilitada (systemctl enable crea este enlace)."
+pistas:
+  - "Las unidades propias van en `/etc/systemd/system/NOMBRE.service`, con las secciones `[Unit]`, `[Service]` e `[Install]`. Es un directorio de root: usa `sudo tee` o `sudo nano`."
+  - "En `[Service]`: `ExecStart=` con ruta absoluta, `User=` y `Restart=on-failure`. En `[Install]`: `WantedBy=multi-user.target`. `sudo systemctl enable NOMBRE` crea el enlace que lo arranca al iniciar."
+  - "Escribe la unidad con `sudo tee /etc/systemd/system/forja-web.service <<'EOF' ... EOF`, comprueba con `systemd-analyze verify /etc/systemd/system/forja-web.service` y ejecuta `sudo systemctl enable forja-web.service`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

@@ -19,7 +19,9 @@ wasm:
 	go run ./cmd/forja-catalogo > web/gen/misiones.json
 
 web: wasm
-	cd web && npm ci --no-audit --no-fund && npm run typecheck && npm run build
+	cd web && npm ci --no-audit --no-fund
+	bash scripts/licencias-terceros.sh > web/gen/LICENCIAS-TERCEROS.txt
+	cd web && npm run typecheck && npm run build
 	rm -rf cmd/forja/webdist/* && cp -r web/dist/. cmd/forja/webdist/ && git checkout -- cmd/forja/webdist/LEEME.txt 2>/dev/null || true
 
 vet:

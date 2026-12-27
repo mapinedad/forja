@@ -1,0 +1,51 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-026-firewall
+ruta: prereq
+nivel: 2
+titulo: "Cortafuegos con nftables"
+resumen: "Escribe un cortafuegos con nftables que deniegue por defecto y permita solo el tráfico necesario."
+conceptos: [P-026]
+prerequisitos: [prereq-024-nat]
+modos: [codespaces, local]
+xp: 90
+duracion_min: 25
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+  capacidades: [NET_ADMIN]
+imagenes: []
+escenario:
+  limpiar: {}
+validacion:
+  - sonda: taller.cortafuegos
+    afirmar:
+      - ruta: "tablas[\"inet filtro\"].entrada.gancho"
+        igual: "input"
+        mensaje: "Crea la cadena entrada en la tabla inet filtro con hook input."
+      - ruta: "tablas[\"inet filtro\"].entrada.politica"
+        igual: "drop"
+        mensaje: "La política por defecto de entrada debe ser drop."
+      - ruta: "tablas[\"inet filtro\"].entrada.reglas"
+        contiene: "ct state established,related accept"
+        mensaje: "Permite las conexiones establecidas y relacionadas, o cortarás las respuestas de tus propias conexiones."
+      - ruta: "tablas[\"inet filtro\"].entrada.reglas"
+        contiene: "iif \"lo\" accept"
+        mensaje: "Permite el tráfico de la interfaz lo (localhost)."
+      - ruta: "tablas[\"inet filtro\"].entrada.reglas"
+        contiene: "tcp dport 22 accept"
+        mensaje: "Permite el puerto TCP 22 (SSH)."
+      - ruta: "tablas[\"inet filtro\"].entrada.reglas"
+        no_contiene: "tcp dport 23 accept"
+        mensaje: "No abras telnet (23)."
+pistas:
+  - "Las reglas se pueden escribir en un archivo con la sintaxis de `nft list ruleset` y cargar con `sudo nft -f archivo`."
+  - "Una cadena base declara `type filter hook input priority filter; policy drop;`. Las reglas se evalúan en orden: la primera que coincide decide."
+  - "Escribe en `~/cortafuegos.nft` una tabla `inet filtro` con la cadena `entrada` (política drop) y las reglas `ct state established,related accept`, `iif \"lo\" accept` y `tcp dport 22 accept`; cárgala con `sudo nft -f ~/cortafuegos.nft`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh
