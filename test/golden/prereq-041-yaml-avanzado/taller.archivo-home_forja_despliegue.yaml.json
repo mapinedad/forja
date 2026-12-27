@@ -1,0 +1,30 @@
+{
+  "contenido": "tipo: config\nscript: |\n  #!/bin/sh\n  echo hola\n  echo adios\n---\ntipo: entornos\nbase: &base\n  replicas: 2\n  imagen: nginx:1.30-alpine\npruebas: *base\nproduccion:\n  <<: *base\n  replicas: 5\n",
+  "datos": [
+    {
+      "script": "#!/bin/sh\necho hola\necho adios\n",
+      "tipo": "config"
+    },
+    {
+      "base": {
+        "imagen": "nginx:1.30-alpine",
+        "replicas": 2
+      },
+      "produccion": {
+        "imagen": "nginx:1.30-alpine",
+        "replicas": 5
+      },
+      "pruebas": {
+        "imagen": "nginx:1.30-alpine",
+        "replicas": 2
+      },
+      "tipo": "entornos"
+    }
+  ],
+  "grupo": "forja",
+  "lineas": 14,
+  "modo": "644",
+  "propietario": "forja",
+  "tamano": 186,
+  "tipo": "archivo"
+}

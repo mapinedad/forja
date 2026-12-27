@@ -1,0 +1,13 @@
+{
+  "contenido": "[\n  8080,\n  6379\n]\n",
+  "datos": [
+    8080,
+    6379
+  ],
+  "grupo": "forja",
+  "lineas": 4,
+  "modo": "644",
+  "propietario": "forja",
+  "tamano": 19,
+  "tipo": "archivo"
+}
