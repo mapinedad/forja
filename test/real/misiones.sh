@@ -22,7 +22,12 @@ for yaml in missions/*/*/mision.yaml; do
     echo "::group::$id / $caso"
     "$FORJA" start "$id"
     eval "$("$FORJA" env)"
-    bash "$dir/solucion/$caso.sh"
+    if grep -Eq '^\s+taller: true' "$yaml"; then
+      # Misiones del taller: la solución se ejecuta dentro del contenedor, como el jugador.
+      "$FORJA" shell < "$dir/solucion/$caso.sh"
+    else
+      bash "$dir/solucion/$caso.sh"
+    fi
     if [ "$caso" = correcta ]; then
       "$FORJA" captura "$id" "$DIR_GOLDEN/$id"
       # Medición para declarar requisitos reales de cada misión (CPU/RAM del nodo kind o del contenedor).

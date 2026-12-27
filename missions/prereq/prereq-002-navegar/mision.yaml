@@ -1,0 +1,53 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-002-navegar
+ruta: prereq
+nivel: 0
+titulo: "Orientarse en el sistema de archivos"
+resumen: "Muévete entre carpetas con cd, mira dónde estás con pwd y lo que hay con ls, y encuentra un archivo escondido en un proyecto."
+conceptos: [P-002]
+prerequisitos: [prereq-001-terminal]
+modos: [emulado, codespaces, local]
+xp: 40
+duracion_min: 15
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+  archivos:
+    - ruta: /home/forja/proyecto/README.md
+      contenido: |
+        Proyecto de ejemplo de Forja.
+    - ruta: /home/forja/proyecto/docs/guia.md
+      contenido: |
+        # Guía
+        Nada que ver aquí.
+    - ruta: /home/forja/proyecto/src/lib/util.txt
+      contenido: |
+        utilidades
+    - ruta: /home/forja/proyecto/src/app/mapa.txt
+      contenido: |
+        Has encontrado el mapa.
+    - ruta: /home/forja/proyecto/logs/2026/enero.log
+      contenido: |
+        arranque correcto
+validacion:
+  - sonda: taller.archivo
+    ruta: /home/forja/respuesta.txt
+    afirmar:
+      - ruta: "contenido"
+        igual: "/home/forja/proyecto/src/app\n"
+        mensaje: "respuesta.txt debe contener la ruta absoluta de la carpeta donde está mapa.txt (una sola línea)."
+pistas:
+  - "Empieza por `ls` para ver qué hay y entra en `proyecto` con `cd proyecto`. Repite `ls` en cada carpeta."
+  - "Cuando estés en la carpeta que contiene `mapa.txt`, `pwd` imprime su ruta absoluta. Guárdala con `>` en `~/respuesta.txt` (`~` es tu carpeta personal)."
+  - "`cd ~/proyecto/src/app` y después `pwd > ~/respuesta.txt`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

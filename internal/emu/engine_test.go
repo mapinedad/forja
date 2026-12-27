@@ -60,11 +60,14 @@ func TestSolucionesEnEmulador(t *testing.T) {
 				if _, err := s.Iniciar(m.ID); err != nil {
 					t.Fatal(err)
 				}
-				for _, l := range LineasScript(t, filepath.Join(dir, caso.script)) {
-					sal := s.Exec(l)
-					if sal.Code != 0 {
-						t.Fatalf("%q terminó con %d:\n%s", l, sal.Code, sal.Out)
-					}
+				// El script completo se ejecuta en la terminal emulada, igual que en el taller real
+				// (forja shell < solucion.sh) o en el anfitrión (bash solucion.sh).
+				src, err := os.ReadFile(filepath.Join(dir, caso.script))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if sal := s.Exec(string(src)); sal.Code != 0 {
+					t.Fatalf("%s terminó con %d:\n%s", caso.script, sal.Code, sal.Out)
 				}
 				inf, _, err := s.Validar(m.ID)
 				if err != nil {
@@ -137,7 +140,7 @@ func TestKubeFlujos(t *testing.T) {
 		{"kubectl rollout status deployment/mala -n forja-k8s-010 --timeout=30s", 1, "timed out"},
 		{"kubectl delete namespace default", 1, "may not be deleted"},
 		{"kubectl config current-context", 0, "kind-forja"},
-		{"kubectl get deploy web -n forja-k8s-010 | grep web", 2, "no soportado"},
+		{"kubectl get deploy web -n forja-k8s-010 | grep -c web", 0, "1"},
 	}
 	for _, p := range pasos {
 		sal := s.Exec(p.cmd)
@@ -235,7 +238,7 @@ func TestEstres(t *testing.T) {
 	if n := len(s.Kube.Exec([]string{"get", "pods", "-A", "-o", "name"}, s.FS.Read).Out); n > 10000 {
 		t.Fatalf("estado crece sin control: %d bytes de pods", n)
 	}
-	if len(s.hist) > 1000 {
+	if len(s.Sh.Hist) > 1000 {
 		t.Fatal("historial sin límite")
 	}
 }

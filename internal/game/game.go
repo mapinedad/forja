@@ -56,6 +56,15 @@ func objeto(v mission.Validacion) string {
 	switch v.Sonda {
 	case mission.SondaKubeObjeto:
 		return fmt.Sprintf("%s/%s -n %s", v.Tipo, v.Nombre, v.Namespace)
+	case "taller.archivo":
+		return v.Ruta
+	case "taller.procesos":
+		return "procesos del taller"
+	case "taller.entorno":
+		if v.Nombre != "" {
+			return "entorno de una terminal nueva (orden " + v.Nombre + ")"
+		}
+		return "entorno de una terminal nueva"
 	default:
 		return v.Nombre
 	}
@@ -70,7 +79,16 @@ func (inf Informe) Texto() string {
 			continue
 		}
 		if !v.Existe {
-			fmt.Fprintf(&b, "✗ %s %s: no existe\n", v.Sonda, v.Objeto)
+			falla := false
+			for _, r := range v.Resultados {
+				falla = falla || !r.OK
+			}
+			if falla {
+				fmt.Fprintf(&b, "✗ %s %s: no existe\n", v.Sonda, v.Objeto)
+			} else {
+				fmt.Fprintf(&b, "✓ %s %s: no existe, como se pide\n", v.Sonda, v.Objeto)
+				continue
+			}
 		}
 		for _, r := range v.Resultados {
 			if r.OK {

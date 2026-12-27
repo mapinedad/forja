@@ -26,7 +26,7 @@ func dirGolden() string {
 
 // Archivo devuelve la ruta del golden de una validación.
 func Archivo(dir string, m *mission.Mision, v mission.Validacion) string {
-	return filepath.Join(dir, m.ID, v.Sonda+"-"+v.Nombre+".json")
+	return filepath.Join(dir, m.ID, v.Sonda+"-"+v.Clave()+".json")
 }
 
 func TestEmuladorIgualQueReal(t *testing.T) {
@@ -43,10 +43,12 @@ func TestEmuladorIgualQueReal(t *testing.T) {
 			if _, err := s.Iniciar(m.ID); err != nil {
 				t.Fatal(err)
 			}
-			for _, l := range lineas(t, filepath.Join("..", "..", "missions", m.Ruta, m.ID, m.Pruebas.Correcta)) {
-				if sal := s.Exec(l); sal.Code != 0 {
-					t.Fatalf("%s: %s", l, sal.Out)
-				}
+			src, err := os.ReadFile(filepath.Join("..", "..", "missions", m.Ruta, m.ID, m.Pruebas.Correcta))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if sal := s.Exec(string(src)); sal.Code != 0 {
+				t.Fatalf("%s: %s", m.Pruebas.Correcta, sal.Out)
 			}
 			for _, v := range m.Validacion {
 				f := Archivo(dirGolden(), m, v)
@@ -62,7 +64,7 @@ func TestEmuladorIgualQueReal(t *testing.T) {
 				d := golden.Diferencias(golden.Normalizar(v.Sonda, real), golden.Normalizar(v.Sonda, emulado))
 				sort.Strings(d)
 				for _, x := range d {
-					t.Errorf("%s %s%s", v.Sonda, v.Nombre, x)
+					t.Errorf("%s %s%s", v.Sonda, v.Clave(), x)
 				}
 			}
 		})

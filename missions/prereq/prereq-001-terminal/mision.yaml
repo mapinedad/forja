@@ -1,0 +1,42 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-001-terminal
+ruta: prereq
+nivel: 0
+titulo: "Tu primera orden"
+resumen: "Escribe tus primeras órdenes en una terminal: crea un archivo vacío y otro con un saludo."
+conceptos: [P-001]
+prerequisitos: []
+modos: [emulado, codespaces, local]
+xp: 30
+duracion_min: 10
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+validacion:
+  - sonda: taller.archivo
+    ruta: /home/forja/hola.txt
+    afirmar:
+      - ruta: "tipo"
+        igual: "archivo"
+        mensaje: "hola.txt debe ser un archivo."
+  - sonda: taller.archivo
+    ruta: /home/forja/saludo.txt
+    afirmar:
+      - ruta: "contenido"
+        igual: "Hola, Forja\n"
+        mensaje: "saludo.txt debe contener exactamente la línea «Hola, Forja»."
+pistas:
+  - "Una orden es un nombre seguido de argumentos separados por espacios. `touch` crea archivos vacíos y `echo` repite el texto que le das."
+  - "`echo \"texto\" > archivo` guarda la salida de echo en un archivo en lugar de mostrarla. Respeta mayúsculas, la coma y el espacio."
+  - "`touch hola.txt` y después `echo \"Hola, Forja\" > saludo.txt`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

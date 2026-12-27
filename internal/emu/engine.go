@@ -3,21 +3,25 @@
 package emu
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
+	"path"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/mapinedad/forja/internal/emu/docker"
 	"github.com/mapinedad/forja/internal/emu/kube"
-	"github.com/mapinedad/forja/internal/emu/shellparse"
+	"github.com/mapinedad/forja/internal/emu/shell"
 	"github.com/mapinedad/forja/internal/emu/sim"
 	"github.com/mapinedad/forja/internal/emu/vfs"
 	"github.com/mapinedad/forja/internal/game"
-	"github.com/mapinedad/forja/internal/limits"
 	"github.com/mapinedad/forja/internal/mission"
 	"github.com/mapinedad/forja/internal/probe"
 	"github.com/mapinedad/forja/internal/progress"
+	"github.com/mapinedad/forja/internal/taller"
 )
 
 // imagenesConocidas describe las imágenes del registro emulado. Los campos que se comparan con
@@ -46,18 +50,23 @@ type Salida struct {
 	Limpiar bool          `json:"limpiar,omitempty"`
 	Editar  string        `json:"editar,omitempty"`
 	Informe *game.Informe `json:"informe,omitempty"`
+	Cwd     string        `json:"cwd,omitempty"`
+	Usuario string        `json:"usuario,omitempty"`
 }
 
 // Sesion es el estado completo de una partida emulada.
 type Sesion struct {
-	Cat    *mission.Catalogo
-	Prog   *progress.Progreso
-	clock  *sim.Clock
-	Docker *docker.Docker
-	Kube   *kube.Cluster
-	FS     *vfs.FS
-	Activa string
-	hist   []string
+	Cat     *mission.Catalogo
+	Prog    *progress.Progreso
+	clock   *sim.Clock
+	rng     *sim.RNG
+	Docker  *docker.Docker
+	Kube    *kube.Cluster
+	FS      *vfs.FS
+	Sis     *shell.Sistema
+	Sh      *shell.Shell
+	Activa  string
+	informe *game.Informe
 }
 
 // NuevaSesion crea una partida. seed hace determinista la generación de IDs (pruebas).
@@ -94,18 +103,71 @@ func NuevaSesion(cat *mission.Catalogo, seed uint64, t0 time.Time) *Sesion {
 		}
 		return false
 	}
-	return &Sesion{Cat: cat, Prog: progress.Nuevo(), clock: c, Docker: d, Kube: kube.New(c, r, existe), FS: vfs.New()}
+	s := &Sesion{Cat: cat, Prog: progress.Nuevo(), clock: c, rng: r, Docker: d, Kube: kube.New(c, r, existe)}
+	s.nuevoTaller()
+	return s
+}
+
+// nuevoTaller crea la máquina emulada desde cero (como recrear el contenedor del taller real).
+func (s *Sesion) nuevoTaller() {
+	s.FS = vfs.New()
+	s.Sis = shell.NuevoSistema(s.FS, s.clock.Now, s.Kube.Tick)
+	shell.Archivos(s.Sis.Comandos)
+	shell.Texto(s.Sis.Comandos)
+	shell.SistemaCmds(s.Sis.Comandos)
+	shell.Paquetes(s.Sis.Comandos)
+	s.Sis.Comandos["docker"] = func(c *shell.Ctx) int {
+		r := s.Docker.Exec(c.Args[1:])
+		io.WriteString(c.Out, r.Out)
+		return r.Code
+	}
+	kubectl := func(c *shell.Ctx) int {
+		r := s.Kube.Exec(c.Args[1:], func(p string) ([]byte, error) {
+			b, err := s.FS.Leer(c.Sh.Cred, c.Abs(p))
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", p, err)
+			}
+			return b, nil
+		})
+		io.WriteString(c.Out, r.Out)
+		return r.Code
+	}
+	s.Sis.Comandos["kubectl"] = kubectl
+	s.Sis.Comandos["k"] = kubectl
+	s.Sis.Comandos["forja"] = func(c *shell.Ctx) int {
+		sal := s.forja(c.Args[1:])
+		io.WriteString(c.Out, sal.Out)
+		if sal.Informe != nil {
+			s.informe = sal.Informe
+		}
+		return sal.Code
+	}
+	s.Sh = shell.Nuevo(s.Sis, "forja")
 }
 
 // Probe implementa probe.Prober sobre el estado emulado.
-func (s *Sesion) Probe(_ context.Context, sp probe.Spec) (any, error) {
+func (s *Sesion) Probe(ctx context.Context, sp probe.Spec) (any, error) {
 	switch sp.Sonda {
 	case mission.SondaDockerContenedor:
 		return s.Docker.InspectNombre(sp.Nombre), nil
 	case mission.SondaKubeObjeto:
 		return s.Kube.ObjetoJSON(sp.Tipo, sp.Namespace, sp.Nombre), nil
 	}
+	if mission.SondaTaller(sp.Sonda) {
+		return taller.Sondear(ctx, ejecutorEmulado{s}, taller.Spec{Sonda: sp.Sonda, Ruta: sp.Ruta, Formato: sp.Formato, Nombre: sp.Nombre})
+	}
 	return nil, fmt.Errorf("sonda desconocida %q", sp.Sonda)
+}
+
+// ejecutorEmulado corre las órdenes fijas de las sondas en un shell aparte del taller emulado,
+// como hace docker exec en el real (no altera el historial ni el directorio del jugador).
+type ejecutorEmulado struct{ s *Sesion }
+
+func (e ejecutorEmulado) Run(_ context.Context, usuario string, argv ...string) ([]byte, int, error) {
+	sh := shell.Nuevo(e.s.Sis, usuario)
+	var out bytes.Buffer
+	code := sh.EjecutarArgv(argv, &out, io.Discard)
+	return out.Bytes(), code, nil
 }
 
 // Iniciar prepara el escenario de una misión (idempotente).
@@ -123,8 +185,48 @@ func (s *Sesion) Iniciar(id string) (*mission.Mision, error) {
 			kube.LabelMision:                     m.ID,
 		})
 	}
+	if m.Requisitos.Taller && s.Activa != id {
+		s.prepararTaller(m)
+	}
 	s.Activa = id
 	return m, nil
+}
+
+// prepararTaller recrea el taller y siembra los archivos del escenario.
+func (s *Sesion) prepararTaller(m *mission.Mision) {
+	s.nuevoTaller()
+	for _, a := range m.Escenario.Archivos {
+		modo, uid := uint32(0o644), vfs.UIDJugador
+		if a.Dir {
+			modo = 0o755
+		}
+		if a.Modo != "" {
+			if n, err := strconv.ParseUint(a.Modo, 8, 32); err == nil {
+				modo = uint32(n)
+			}
+		}
+		if a.Propietario == "root" {
+			uid = 0
+		}
+		// Padres que falten: del jugador bajo su home y de root fuera (igual que el tar del real).
+		acc := ""
+		for _, parte := range strings.Split(strings.TrimPrefix(path.Dir(a.Ruta), "/"), "/") {
+			if parte == "" {
+				continue
+			}
+			acc += "/" + parte
+			if _, err := s.FS.Stat(vfs.Root, acc); err == nil {
+				continue
+			}
+			duid := 0
+			if strings.HasPrefix(acc, vfs.Home+"/") {
+				duid = vfs.UIDJugador
+			}
+			_ = s.FS.Sembrar(acc, true, 0o755, duid, duid, nil)
+		}
+		_ = s.FS.Sembrar(a.Ruta, a.Dir, modo, uid, uid, []byte(a.Contenido))
+	}
+	s.Sh = shell.Nuevo(s.Sis, "forja")
 }
 
 // Reiniciar devuelve el escenario al estado inicial.
@@ -139,6 +241,7 @@ func (s *Sesion) Reiniciar(id string) (*mission.Mision, error) {
 	if ns := m.Escenario.Namespace; ns != "" {
 		s.Kube.BorrarNamespace(ns)
 	}
+	s.Activa = ""
 	return s.Iniciar(id)
 }
 
@@ -163,124 +266,17 @@ func (s *Sesion) Pista(id string) (int, string, error) {
 	return i + 1, m.Pistas[i], nil
 }
 
-const ayuda = `Terminal emulada de Forja. Nada de lo que escribas se ejecuta de verdad.
-
-  docker ...    emulador de Docker   (docker help)
-  kubectl ...   emulador de kubectl  (kubectl help)
-  forja ...     list | show | start ID | check | hint | reset | progreso
-  ls, cat, rm, pwd, echo, nano ARCHIVO (abre el editor), history, clear, help
-
-No se emulan tuberías (|), redirecciones (>), variables ($X) ni encadenamiento (; &&).
-Detalle de lo que se emula y lo que no: docs/EMULADOR.md
-`
-
-// Exec ejecuta una línea de la terminal emulada.
+// Exec ejecuta una línea (o un bloque) de la terminal emulada.
 func (s *Sesion) Exec(line string) Salida {
-	out := limits.NewRingBuffer(limits.MaxSalidaComando)
-	sal := s.exec(line)
-	out.Write([]byte(sal.Out))
-	if out.Truncated() {
-		sal.Out = "[emulador] salida truncada al último MiB\n" + out.String()
-	}
-	return sal
-}
-
-func (s *Sesion) exec(line string) Salida {
-	toks, err := shellparse.Split(line)
-	if err != nil {
-		return Salida{Out: "forja-sh: " + err.Error() + "\n", Code: 2}
-	}
-	if len(toks) == 0 {
-		return Salida{}
-	}
-	if len(s.hist) >= 1000 {
-		s.hist = s.hist[1:]
-	}
-	s.hist = append(s.hist, strings.TrimSpace(line))
-	cmd, args := toks[0], toks[1:]
-	avanza := true
-	var sal Salida
-	switch cmd {
-	case "help", "ayuda":
-		sal, avanza = Salida{Out: ayuda}, false
-	case "clear":
-		sal, avanza = Salida{Limpiar: true}, false
-	case "history":
-		var b strings.Builder
-		for i, h := range s.hist {
-			fmt.Fprintf(&b, "%5d  %s\n", i+1, h)
-		}
-		sal, avanza = Salida{Out: b.String()}, false
-	case "echo":
-		sal = Salida{Out: strings.Join(args, " ") + "\n"}
-	case "pwd":
-		sal = Salida{Out: vfs.Home + "\n"}
-	case "ls":
-		dir := vfs.Home
-		if len(args) > 0 {
-			dir = args[len(args)-1]
-		}
-		names, err := s.FS.List(dir)
-		if err != nil {
-			sal = Salida{Out: "ls: " + err.Error() + "\n", Code: 2}
-		} else if len(names) > 0 {
-			sal = Salida{Out: strings.Join(names, "  ") + "\n"}
-		}
-	case "cat":
-		var b strings.Builder
-		code := 0
-		for _, a := range args {
-			data, err := s.FS.Read(a)
-			if err != nil {
-				b.WriteString("cat: " + err.Error() + "\n")
-				code = 1
-				continue
-			}
-			b.Write(data)
-		}
-		sal = Salida{Out: b.String(), Code: code}
-	case "rm":
-		code := 0
-		var b strings.Builder
-		for _, a := range args {
-			if strings.HasPrefix(a, "-") {
-				continue
-			}
-			if err := s.FS.Remove(a); err != nil {
-				b.WriteString("rm: " + err.Error() + "\n")
-				code = 1
-			}
-		}
-		sal = Salida{Out: b.String(), Code: code}
-	case "nano", "vim", "vi", "editar":
-		if len(args) != 1 {
-			sal = Salida{Out: "uso: nano ARCHIVO\n", Code: 2}
-		} else if p, err := vfs.Resolver(args[0]); err != nil {
-			sal = Salida{Out: cmd + ": " + err.Error() + "\n", Code: 1}
-		} else {
-			sal = Salida{Editar: p, Out: "[emulador] abriendo el editor para " + p + "\n"}
-		}
-		avanza = false
-	case "docker":
-		r := s.Docker.Exec(args)
-		sal = Salida{Out: r.Out, Code: r.Code}
-	case "kubectl", "k":
-		r := s.Kube.Exec(args, s.FS.Read)
-		sal = Salida{Out: r.Out, Code: r.Code}
-	case "forja":
-		sal, avanza = s.forja(args)
-	case "sudo":
-		sal = Salida{Out: "forja-sh: [emulador] no necesitas sudo aquí\n", Code: 1}
-	default:
-		sal = Salida{Out: fmt.Sprintf("forja-sh: %s: orden no encontrada (escribe `help`)\n", cmd), Code: 127}
-	}
-	if avanza {
+	s.informe = nil
+	r := s.Sh.Exec(line)
+	if strings.TrimSpace(line) != "" {
 		s.Kube.Tick(time.Second)
 	}
-	return sal
+	return Salida{Out: r.Out, Code: r.Code, Limpiar: s.Sh.Limpiar, Editar: s.Sh.Editar, Informe: s.informe, Cwd: s.Sh.Cwd, Usuario: s.Sh.Usuario}
 }
 
-func (s *Sesion) forja(args []string) (Salida, bool) {
+func (s *Sesion) forja(args []string) Salida {
 	sub := "help"
 	if len(args) > 0 {
 		sub = args[0]
@@ -289,8 +285,8 @@ func (s *Sesion) forja(args []string) (Salida, bool) {
 	if len(args) > 1 {
 		id = args[1]
 	}
-	needID := func() (Salida, bool) {
-		return Salida{Out: "forja: no hay misión activa; usa `forja start ID` (lista con `forja list`)\n", Code: 1}, false
+	needID := func() Salida {
+		return Salida{Out: "forja: no hay misión activa; usa `forja start ID` (lista con `forja list`)\n", Code: 1}
 	}
 	switch sub {
 	case "list":
@@ -302,37 +298,41 @@ func (s *Sesion) forja(args []string) (Salida, bool) {
 			}
 			fmt.Fprintf(&b, "%s N%d  %-32s %s\n", mark, m.Nivel, m.ID, m.Titulo)
 		}
-		return Salida{Out: b.String()}, false
+		return Salida{Out: b.String()}
 	case "show":
 		if id == "" {
 			return needID()
 		}
 		m, ok := s.Cat.Get(id)
 		if !ok {
-			return Salida{Out: "forja: misión desconocida\n", Code: 1}, false
+			return Salida{Out: "forja: misión desconocida\n", Code: 1}
 		}
-		return Salida{Out: fmt.Sprintf("%s — %s\n\n%s\n", m.ID, m.Titulo, m.Secciones["Reto"])}, false
+		return Salida{Out: fmt.Sprintf("%s — %s\n\n%s\n", m.ID, m.Titulo, m.Secciones["Reto"])}
 	case "start":
 		m, err := s.Iniciar(id)
 		if err != nil {
-			return Salida{Out: "forja: " + err.Error() + "\n", Code: 1}, false
+			return Salida{Out: "forja: " + err.Error() + "\n", Code: 1}
 		}
-		return Salida{Out: fmt.Sprintf("Misión %s lista. Escribe `forja show` para ver el reto.\n", m.ID)}, false
+		extra := ""
+		if m.Requisitos.Taller {
+			extra = " El taller se ha preparado desde cero."
+		}
+		return Salida{Out: fmt.Sprintf("Misión %s lista.%s Escribe `forja show` para ver el reto.\n", m.ID, extra)}
 	case "reset":
 		if id == "" {
 			return needID()
 		}
 		if _, err := s.Reiniciar(id); err != nil {
-			return Salida{Out: "forja: " + err.Error() + "\n", Code: 1}, false
+			return Salida{Out: "forja: " + err.Error() + "\n", Code: 1}
 		}
-		return Salida{Out: "Escenario reiniciado.\n"}, false
+		return Salida{Out: "Escenario reiniciado.\n"}
 	case "check":
 		if id == "" {
 			return needID()
 		}
 		inf, xp, err := s.Validar(id)
 		if err != nil {
-			return Salida{Out: "forja: " + err.Error() + "\n", Code: 1}, false
+			return Salida{Out: "forja: " + err.Error() + "\n", Code: 1}
 		}
 		out := inf.Texto()
 		if xp > 0 {
@@ -342,18 +342,18 @@ func (s *Sesion) forja(args []string) (Salida, bool) {
 		if !inf.OK {
 			code = 1
 		}
-		return Salida{Out: out, Code: code, Informe: &inf}, false
+		return Salida{Out: out, Code: code, Informe: &inf}
 	case "hint":
 		if id == "" {
 			return needID()
 		}
 		n, p, err := s.Pista(id)
 		if err != nil {
-			return Salida{Out: "forja: " + err.Error() + "\n", Code: 1}, false
+			return Salida{Out: "forja: " + err.Error() + "\n", Code: 1}
 		}
-		return Salida{Out: fmt.Sprintf("Pista %d/3: %s\n", n, p)}, false
+		return Salida{Out: fmt.Sprintf("Pista %d/3: %s\n", n, p)}
 	case "progreso":
-		return Salida{Out: fmt.Sprintf("XP total: %d\n", s.Prog.XP)}, false
+		return Salida{Out: fmt.Sprintf("XP total: %d\n", s.Prog.XP)}
 	}
-	return Salida{Out: "uso: forja list | show [ID] | start ID | check [ID] | hint [ID] | reset [ID] | progreso\n"}, false
+	return Salida{Out: "uso: forja list | show [ID] | start ID | check [ID] | hint [ID] | reset [ID] | progreso\n"}
 }

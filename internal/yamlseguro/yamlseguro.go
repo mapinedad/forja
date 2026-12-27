@@ -19,11 +19,21 @@ type Limites struct {
 	Claves      int  // claves por mapa
 	Documentos  int  // documentos por archivo (1 = uno solo)
 	Etiquetas   bool // permitir etiquetas explícitas (!!str...)
+	Alias       bool // permitir anclas y alias (se cuentan los nodos expandidos: sin "billion laughs")
+}
+
+// Documentos valida como Validar y devuelve los documentos analizados.
+func Documentos(data []byte, l Limites) ([]*yaml.Node, error) {
+	var out []*yaml.Node
+	err := validar(data, l, func(n *yaml.Node) { out = append(out, n) })
+	return out, err
 }
 
 // Validar analiza el árbol de nodos (sin resolver tipos ni campos) y aplica los límites. Rechaza
 // anclas y alias, claves duplicadas y, salvo que se permitan, etiquetas explícitas.
-func Validar(data []byte, l Limites) error {
+func Validar(data []byte, l Limites) error { return validar(data, l, nil) }
+
+func validar(data []byte, l Limites, guardar func(*yaml.Node)) error {
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	nodos, docs := 0, 0
 	var walk func(*yaml.Node, int) error
@@ -35,8 +45,11 @@ func Validar(data []byte, l Limites) error {
 		if prof > l.Profundidad {
 			return fmt.Errorf("anidación YAML demasiado profunda (máximo %d)", l.Profundidad)
 		}
-		if x.Kind == yaml.AliasNode || x.Anchor != "" {
+		if !l.Alias && (x.Kind == yaml.AliasNode || x.Anchor != "") {
 			return errors.New("anclas y alias YAML no están permitidos")
+		}
+		if x.Kind == yaml.AliasNode && x.Alias != nil {
+			return walk(x.Alias, prof+1)
 		}
 		if !l.Etiquetas && x.Style&yaml.TaggedStyle != 0 {
 			return fmt.Errorf("etiquetas YAML explícitas no están permitidas (%s)", x.Tag)
@@ -79,6 +92,10 @@ func Validar(data []byte, l Limites) error {
 		}
 		if err := walk(&n, 0); err != nil {
 			return err
+		}
+		if guardar != nil {
+			nn := n
+			guardar(&nn)
 		}
 	}
 	return nil

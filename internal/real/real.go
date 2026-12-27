@@ -18,6 +18,7 @@ import (
 	"github.com/mapinedad/forja/internal/emu/kube"
 	"github.com/mapinedad/forja/internal/mission"
 	"github.com/mapinedad/forja/internal/probe"
+	"github.com/mapinedad/forja/internal/taller"
 )
 
 // Clúster y versiones fijadas (verificadas el 2026-12-23/24; ver docs/ARQUITECTURA.md §10).
@@ -204,6 +205,9 @@ func (p Prober) Probe(ctx context.Context, s probe.Spec) (any, error) {
 		}
 		return v, nil
 	}
+	if mission.SondaTaller(s.Sonda) {
+		return taller.Sondear(ctx, EjecutorTaller{p.E}, taller.Spec{Sonda: s.Sonda, Ruta: s.Ruta, Formato: s.Formato, Nombre: s.Nombre})
+	}
 	return nil, fmt.Errorf("sonda desconocida %q", s.Sonda)
 }
 
@@ -296,6 +300,11 @@ func (e *Entorno) Iniciar(ctx context.Context, m *mission.Mision, log func(strin
 			log(fmt.Sprintf("Namespace %s listo (Pod Security: %s).", ns, m.Escenario.PSA))
 		}
 	}
+	if m.Requisitos.Taller {
+		if err := e.prepararTaller(ctx, m, log); err != nil {
+			return err
+		}
+	}
 	if !tenia {
 		ses.Inicio[m.ID] = e.Ahora().UTC().Add(-2 * time.Second)
 	}
@@ -376,12 +385,29 @@ func (e *Entorno) Plan(ctx context.Context, ms []*mission.Mision, todo bool) ([]
 			}
 		}
 	}
+	usaTaller := todo
+	for _, m := range ms {
+		usaTaller = usaTaller || m.Requisitos.Taller
+	}
+	if usaTaller {
+		if existe, nuestro, _ := e.tallerNuestro(ctx); existe && nuestro {
+			plan = append(plan, Objeto{"taller", taller.Contenedor, "contenedor del taller de Forja"})
+		}
+	}
 	if todo {
 		if ok, _ := e.clusterExiste(ctx); ok {
 			plan = append(plan, Objeto{"cluster-kind", ClusterName, "clúster kind propio de Forja"})
 		}
+		if out, _, code, _ := e.R.Run(ctx, "docker", "network", "inspect", "--format", "{{index .Labels \""+docker.LabelMision+"\"}}", TallerRed); code == 0 && strings.TrimSpace(string(out)) != "" {
+			plan = append(plan, Objeto{"red", TallerRed, "red Docker de Forja"})
+		}
+		if out, _, code, _ := e.R.Run(ctx, "docker", "image", "inspect", "--format", "{{index .Config.Labels \""+docker.LabelMision+"\"}}", ImagenTaller()); code == 0 && strings.TrimSpace(string(out)) == valorLabelImagen {
+			plan = append(plan, Objeto{"imagen", ImagenTaller(), "imagen local del taller (se reconstruye al volver a jugar)"})
+		}
 	}
-	sort.SliceStable(plan, func(i, j int) bool { return plan[i].Tipo < plan[j].Tipo })
+	// Orden de borrado: primero lo que usa la red y el clúster, después la red y la imagen.
+	orden := map[string]int{"contenedor": 0, "taller": 1, "namespace": 2, "cluster-kind": 3, "red": 4, "imagen": 5}
+	sort.SliceStable(plan, func(i, j int) bool { return orden[plan[i].Tipo] < orden[plan[j].Tipo] })
 	return plan, nil
 }
 
@@ -411,6 +437,21 @@ func (e *Entorno) Ejecutar(ctx context.Context, plan []Objeto, ms []*mission.Mis
 			}
 			if _, se, code, err := e.kubectl(ctx, "delete", "namespace", o.Nombre, "--wait=true", "--timeout=120s"); err != nil || code != 0 {
 				return fmt.Errorf("kubectl delete namespace %s: %s %v", o.Nombre, se, err)
+			}
+		case "taller":
+			if existe, nuestro, err := e.tallerNuestro(ctx); err != nil || !existe || !nuestro {
+				continue
+			}
+			if _, se, code, err := e.R.Run(ctx, "docker", "rm", "-f", o.Nombre); err != nil || code != 0 {
+				return fmt.Errorf("docker rm %s: %s %v", o.Nombre, se, err)
+			}
+		case "red":
+			if _, se, code, err := e.R.Run(ctx, "docker", "network", "rm", o.Nombre); err != nil || code != 0 {
+				return fmt.Errorf("docker network rm %s: %s %v", o.Nombre, se, err)
+			}
+		case "imagen":
+			if _, se, code, err := e.R.Run(ctx, "docker", "image", "rm", o.Nombre); err != nil || code != 0 {
+				return fmt.Errorf("docker image rm %s: %s %v", o.Nombre, se, err)
 			}
 		case "cluster-kind":
 			if _, se, code, err := e.R.Run(ctx, "kind", "delete", "cluster", "--name", ClusterName, "--kubeconfig", e.Kubeconfig()); err != nil || code != 0 {

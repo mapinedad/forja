@@ -17,6 +17,7 @@ import (
 
 	"github.com/mapinedad/forja/internal/check"
 	"github.com/mapinedad/forja/internal/limits"
+	"github.com/mapinedad/forja/internal/taller"
 	"github.com/mapinedad/forja/internal/yamlseguro"
 )
 
@@ -36,17 +37,21 @@ const (
 )
 
 var (
-	reID        = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
-	reDNS1123   = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$`)
-	reContName  = regexp.MustCompile(`^forja-[a-z0-9]([-a-z0-9]{0,40}[a-z0-9])?$`)
-	reConcepto  = regexp.MustCompile(`^[A-Z]-[0-9]{3}$`)
-	reDigest    = regexp.MustCompile(`^sha256:[a-f0-9]{64}$`)
-	reImageRef  = regexp.MustCompile(`^[a-z0-9]+([._/-][a-z0-9]+)*(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?$`)
-	rutas       = map[string]bool{"prereq": true, "docker": true, "kubernetes": true, "helm": true, "iac": true, "ansible": true, "cicd": true, "obs": true, "seguridad": true, "proyectos": true}
-	modos       = map[string]bool{ModoEmulado: true, ModoCodespaces: true, ModoLocal: true}
-	tiposKube   = map[string]bool{"deployment": true, "namespace": true, "pod": true, "service": true, "replicaset": true}
-	herramienta = map[string]bool{"docker": true, "kind": true, "kubectl": true}
-	seccionesMD = []string{"Caso real", "Concepto", "Reto", "Solución explicada", "Errores comunes"}
+	reID         = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+	reDNS1123    = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$`)
+	reContName   = regexp.MustCompile(`^forja-[a-z0-9]([-a-z0-9]{0,40}[a-z0-9])?$`)
+	reConcepto   = regexp.MustCompile(`^[A-Z]-[0-9]{3}$`)
+	reDigest     = regexp.MustCompile(`^sha256:[a-f0-9]{64}$`)
+	reUsuario    = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
+	reOrden      = regexp.MustCompile(`^[A-Za-z0-9._+-]{1,64}$`)
+	reModo       = regexp.MustCompile(`^0?[0-7]{3,4}$`)
+	sondasTaller = map[string]bool{taller.SondaArchivo: true, taller.SondaUsuario: true, taller.SondaGrupo: true, taller.SondaProcesos: true, taller.SondaEntorno: true}
+	reImageRef   = regexp.MustCompile(`^[a-z0-9]+([._/-][a-z0-9]+)*(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?$`)
+	rutas        = map[string]bool{"prereq": true, "docker": true, "kubernetes": true, "helm": true, "iac": true, "ansible": true, "cicd": true, "obs": true, "seguridad": true, "proyectos": true}
+	modos        = map[string]bool{ModoEmulado: true, ModoCodespaces: true, ModoLocal: true}
+	tiposKube    = map[string]bool{"deployment": true, "namespace": true, "pod": true, "service": true, "replicaset": true}
+	herramienta  = map[string]bool{"docker": true, "kind": true, "kubectl": true}
+	seccionesMD  = []string{"Caso real", "Concepto", "Reto", "Solución explicada", "Errores comunes"}
 )
 
 // Mision es el contenido declarativo de una misión.
@@ -81,6 +86,8 @@ type Requisitos struct {
 	DiscoMB      int      `yaml:"disco_mb" json:"disco_mb"`
 	Herramientas []string `yaml:"herramientas" json:"herramientas"`
 	Cluster      bool     `yaml:"cluster" json:"cluster"`
+	// Taller indica que la misión se juega en el taller (contenedor Linux propio de Forja).
+	Taller bool `yaml:"taller,omitempty" json:"taller,omitempty"`
 }
 
 type Imagen struct {
@@ -92,6 +99,17 @@ type Escenario struct {
 	Namespace string  `yaml:"namespace,omitempty" json:"namespace,omitempty"`
 	PSA       string  `yaml:"psa,omitempty" json:"psa,omitempty"`
 	Limpiar   Limpiar `yaml:"limpiar" json:"limpiar"`
+	// Archivos que se siembran en el taller al empezar (datos, nunca órdenes).
+	Archivos []ArchivoSemilla `yaml:"archivos,omitempty" json:"archivos,omitempty"`
+}
+
+// ArchivoSemilla es un archivo o directorio inicial del taller.
+type ArchivoSemilla struct {
+	Ruta        string `yaml:"ruta" json:"ruta"`
+	Contenido   string `yaml:"contenido,omitempty" json:"contenido,omitempty"`
+	Modo        string `yaml:"modo,omitempty" json:"modo,omitempty"`
+	Propietario string `yaml:"propietario,omitempty" json:"propietario,omitempty"`
+	Dir         bool   `yaml:"dir,omitempty" json:"dir,omitempty"`
 }
 
 type Limpiar struct {
@@ -104,6 +122,8 @@ type Validacion struct {
 	Nombre    string             `yaml:"nombre" json:"nombre"`
 	Tipo      string             `yaml:"tipo,omitempty" json:"tipo,omitempty"`
 	Namespace string             `yaml:"namespace,omitempty" json:"namespace,omitempty"`
+	Ruta      string             `yaml:"ruta,omitempty" json:"ruta,omitempty"`
+	Formato   string             `yaml:"formato,omitempty" json:"formato,omitempty"`
 	Afirmar   []check.Afirmacion `yaml:"afirmar" json:"afirmar"`
 }
 
@@ -255,6 +275,34 @@ func (m *Mision) validate() error {
 			add("contenedor a limpiar %q debe empezar por forja-", c)
 		}
 	}
+	if len(e.Archivos) > 50 {
+		add("escenario.archivos: máximo 50")
+	}
+	total := 0
+	for i, a := range e.Archivos {
+		total += len(a.Contenido)
+		if !rutaTallerValida(a.Ruta) {
+			add("escenario.archivos[%d]: ruta %q inválida (absoluta, limpia y fuera de /proc, /sys y /dev)", i, a.Ruta)
+		}
+		if a.Modo != "" && !reModo.MatchString(a.Modo) {
+			add("escenario.archivos[%d]: modo %q inválido (octal, p. ej. 0644)", i, a.Modo)
+		}
+		if a.Propietario != "" && a.Propietario != "forja" && a.Propietario != "root" {
+			add("escenario.archivos[%d]: propietario debe ser forja o root", i)
+		}
+		if a.Dir && a.Contenido != "" {
+			add("escenario.archivos[%d]: un directorio no lleva contenido", i)
+		}
+	}
+	if total > 64<<10 {
+		add("escenario.archivos: el contenido total supera 64 KiB")
+	}
+	if len(e.Archivos) > 0 && !r.Taller {
+		add("escenario.archivos exige requisitos.taller: true")
+	}
+	if r.Taller && !contains(r.Herramientas, "docker") {
+		add("una misión del taller exige requisitos.herramientas: [docker] (el taller real es un contenedor)")
+	}
 	if len(m.Validacion) == 0 {
 		add("debe tener al menos una validación")
 	}
@@ -280,6 +328,30 @@ func (m *Mision) validate() error {
 			}
 			if !r.Cluster {
 				add("validación %d: kube.objeto exige requisitos.cluster: true", i)
+			}
+		case taller.SondaArchivo, taller.SondaUsuario, taller.SondaGrupo, taller.SondaProcesos, taller.SondaEntorno:
+			if !r.Taller {
+				add("validación %d: %s exige requisitos.taller: true", i, v.Sonda)
+			}
+			switch v.Sonda {
+			case taller.SondaArchivo:
+				if !rutaTallerValida(v.Ruta) {
+					add("validación %d: ruta %q inválida", i, v.Ruta)
+				}
+				if v.Formato != "" && v.Formato != "yaml" && v.Formato != "json" {
+					add("validación %d: formato debe ser yaml o json", i)
+				}
+			case taller.SondaUsuario, taller.SondaGrupo:
+				if !reUsuario.MatchString(v.Nombre) {
+					add("validación %d: nombre de usuario o grupo inválido %q", i, v.Nombre)
+				}
+			case taller.SondaEntorno:
+				if v.Nombre != "" && !reOrden.MatchString(v.Nombre) {
+					add("validación %d: nombre de orden inválido %q", i, v.Nombre)
+				}
+			}
+			if v.Sonda != taller.SondaArchivo && (v.Ruta != "" || v.Formato != "") {
+				add("validación %d: ruta y formato solo valen para %s", i, taller.SondaArchivo)
 			}
 		default:
 			add("validación %d: sonda desconocida %q", i, v.Sonda)
@@ -451,3 +523,30 @@ func (c *Catalogo) verificarPolitica(fsys fs.FS) error {
 	}
 	return nil
 }
+
+// rutaTallerValida exige una ruta absoluta y limpia, fuera de los pseudo-sistemas de archivos.
+func rutaTallerValida(p string) bool {
+	if p == "" || len(p) > 256 || !strings.HasPrefix(p, "/") || path.Clean(p) != p || strings.ContainsAny(p, "\x00\n") {
+		return false
+	}
+	for _, x := range []string{"/proc", "/sys", "/dev"} {
+		if p == x || strings.HasPrefix(p, x+"/") {
+			return false
+		}
+	}
+	return true
+}
+
+// Clave identifica la validación en nombres de archivo (golden): el nombre o la ruta.
+func (v Validacion) Clave() string {
+	switch {
+	case v.Nombre != "":
+		return v.Nombre
+	case v.Ruta != "":
+		return strings.ReplaceAll(strings.TrimPrefix(v.Ruta, "/"), "/", "_")
+	}
+	return "todo"
+}
+
+// SondaTaller indica si la sonda se resuelve en el taller.
+func SondaTaller(s string) bool { return sondasTaller[s] }

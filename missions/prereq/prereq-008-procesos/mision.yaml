@@ -1,0 +1,38 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-008-procesos
+ruta: prereq
+nivel: 1
+titulo: "Procesos y señales"
+resumen: "Lanza procesos en segundo plano, encuéntralos con ps y pgrep, y termina el que sobra con kill."
+conceptos: [P-008]
+prerequisitos: [prereq-005-pipes]
+modos: [emulado, codespaces, local]
+xp: 60
+duracion_min: 15
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+validacion:
+  - sonda: taller.procesos
+    afirmar:
+      - ruta: "por_comando[\"sleep 900\"].usuario"
+        igual: "forja"
+        mensaje: "Debe seguir en marcha el proceso «sleep 900» lanzado por forja."
+      - ruta: "por_comando[\"sleep 901\"]"
+        existe: false
+        mensaje: "El proceso «sleep 901» debía terminarse."
+pistas:
+  - "Una orden seguida de `&` se ejecuta en segundo plano y te devuelve el prompt. `sleep 900 &` simula un servicio que dura 15 minutos."
+  - "`ps -ef` o `pgrep -a sleep` muestran los procesos con su PID. `kill PID` envía la señal TERM a ese proceso; `pkill -f 'sleep 901'` busca por la línea de órdenes completa."
+  - "`sleep 900 &`, `sleep 901 &` y después `pkill -f 'sleep 901'`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

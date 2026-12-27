@@ -1,0 +1,79 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-013-scripts
+ruta: prereq
+nivel: 2
+titulo: "Tu primer script de shell"
+resumen: "Escribe un script con bucle, expansión de variables y códigos de salida que ordene archivos de registro por año."
+conceptos: [P-013]
+prerequisitos: [prereq-009-entorno]
+modos: [emulado, codespaces, local]
+xp: 90
+duracion_min: 30
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+  archivos:
+    - ruta: /home/forja/entrada/app-2025.log
+      contenido: |
+        registro de 2025
+    - ruta: /home/forja/entrada/app-2026.log
+      contenido: |
+        registro de 2026
+    - ruta: /home/forja/entrada/db-2026.log
+      contenido: |
+        base de datos 2026
+    - ruta: /home/forja/entrada/notas.txt
+      contenido: |
+        no es un registro
+validacion:
+  - sonda: taller.archivo
+    ruta: /home/forja/organizar.sh
+    afirmar:
+      - ruta: "modo"
+        coincide: "^7"
+        mensaje: "organizar.sh debe ser ejecutable por su propietario."
+      - ruta: "contenido"
+        coincide: "^#!"
+        mensaje: "organizar.sh debe empezar por un shebang (#!/bin/bash)."
+  - sonda: taller.archivo
+    ruta: /home/forja/salida/2025/app-2025.log
+    afirmar:
+      - ruta: "contenido"
+        igual: "registro de 2025\n"
+        mensaje: "app-2025.log debe estar en ~/salida/2025 con su contenido."
+  - sonda: taller.archivo
+    ruta: /home/forja/salida/2026
+    afirmar:
+      - ruta: "entradas[\"app-2026.log\"]"
+        existe: true
+        mensaje: "Falta app-2026.log en ~/salida/2026."
+      - ruta: "entradas[\"db-2026.log\"]"
+        existe: true
+        mensaje: "Falta db-2026.log en ~/salida/2026."
+      - ruta: "num_entradas"
+        igual: 2
+        mensaje: "En ~/salida/2026 solo deben estar los dos registros de 2026."
+  - sonda: taller.archivo
+    ruta: /home/forja/entrada
+    afirmar:
+      - ruta: "entradas[\"notas.txt\"]"
+        existe: true
+        mensaje: "notas.txt no es un .log: debe quedarse en ~/entrada."
+      - ruta: "num_entradas"
+        igual: 1
+        mensaje: "En ~/entrada solo debe quedar notas.txt."
+pistas:
+  - "Un bucle `for f in ~/entrada/*.log; do ... done` recorre solo los .log. Dentro, `$f` es la ruta de cada archivo."
+  - "Extrae el año con expansión de parámetros: `${nombre##*-}` quita todo hasta el último guion y `${x%.log}` quita la extensión. Luego `mkdir -p` y `mv`."
+  - "Crea `~/organizar.sh` con un heredoc (`cat > ~/organizar.sh <<'EOF' ... EOF`) que contenga el bucle, hazlo ejecutable con `chmod u+x` y ejecútalo con `~/organizar.sh`."
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

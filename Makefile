@@ -33,7 +33,7 @@ test-race:
 	go test -race -short ./...
 
 fuzz:
-	go test -run='^$$' -fuzz=FuzzSplit -fuzztime=$(FUZZTIME) ./internal/emu/shellparse
+	go test -run='^$$' -fuzz=FuzzShell -fuzztime=$(FUZZTIME) ./internal/emu/shell
 	go test -run='^$$' -fuzz=FuzzParsePath -fuzztime=$(FUZZTIME) ./internal/check
 	go test -run='^$$' -fuzz=FuzzEval -fuzztime=$(FUZZTIME) ./internal/check
 	go test -run='^$$' -fuzz=FuzzParse -fuzztime=$(FUZZTIME) ./internal/mission
