@@ -61,6 +61,8 @@ func Sondear(ctx context.Context, ej Ejecutor, s Spec) (any, error) {
 		return procesos(ctx, ej)
 	case SondaEntorno:
 		return entorno(ctx, ej, s.Nombre)
+	case SondaGit:
+		return gitDoc(ctx, ej, s.Ruta)
 	}
 	return nil, fmt.Errorf("sonda del taller desconocida %q", s.Sonda)
 }

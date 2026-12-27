@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/mapinedad/forja/internal/emu/docker"
+	"github.com/mapinedad/forja/internal/emu/git"
 	"github.com/mapinedad/forja/internal/emu/kube"
 	"github.com/mapinedad/forja/internal/emu/shell"
 	"github.com/mapinedad/forja/internal/emu/sim"
@@ -120,6 +121,7 @@ func (s *Sesion) nuevoTaller() {
 	shell.Texto(s.Sis.Comandos)
 	shell.SistemaCmds(s.Sis.Comandos)
 	shell.Paquetes(s.Sis.Comandos)
+	git.Registrar(s.Sis.Comandos)
 	s.Sis.Comandos["docker"] = func(c *shell.Ctx) int {
 		r := s.Docker.Exec(c.Args[1:])
 		io.WriteString(c.Out, r.Out)
@@ -167,8 +169,18 @@ func (s *Sesion) Probe(ctx context.Context, sp probe.Spec) (any, error) {
 // como hace docker exec en el real (no altera el historial ni el directorio del jugador).
 type ejecutorEmulado struct{ s *Sesion }
 
-func (e ejecutorEmulado) Run(_ context.Context, usuario string, argv ...string) ([]byte, int, error) {
+func (e ejecutorEmulado) Run(ctx context.Context, usuario string, argv ...string) ([]byte, int, error) {
+	return e.RunEnv(ctx, usuario, nil, argv...)
+}
+
+// RunEnv es Run con variables de entorno añadidas (como docker exec -e).
+func (e ejecutorEmulado) RunEnv(_ context.Context, usuario string, env []string, argv ...string) ([]byte, int, error) {
 	sh := shell.Nuevo(e.s.Sis, usuario)
+	for _, kv := range env {
+		if k, v, ok := strings.Cut(kv, "="); ok {
+			sh.Exportar(k, v)
+		}
+	}
 	var out bytes.Buffer
 	code := sh.EjecutarArgv(argv, &out, io.Discard)
 	return out.Bytes(), code, nil
@@ -196,9 +208,21 @@ func (s *Sesion) Iniciar(id string) (*mission.Mision, error) {
 	return m, nil
 }
 
-// prepararTaller recrea el taller y siembra los archivos del escenario.
+// prepararTaller recrea el taller, construye los repositorios y siembra los archivos del escenario.
 func (s *Sesion) prepararTaller(m *mission.Mision) {
 	s.nuevoTaller()
+	ej := ejecutorEmulado{s}
+	for _, rs := range m.Escenario.Repositorios {
+		for _, p := range taller.Pasos(rs) {
+			for ruta, contenido := range p.Archivos {
+				s.sembrarDirs(ruta)
+				_ = s.FS.Sembrar(ruta, false, 0o644, vfs.UIDJugador, vfs.GIDJugador, []byte(contenido))
+			}
+			if len(p.Argv) > 0 {
+				_, _, _ = ej.RunEnv(context.Background(), "forja", p.Env, p.Argv...)
+			}
+		}
+	}
 	for _, a := range m.Escenario.Archivos {
 		modo, uid := uint32(0o644), vfs.UIDJugador
 		if a.Dir {
@@ -212,25 +236,30 @@ func (s *Sesion) prepararTaller(m *mission.Mision) {
 		if a.Propietario == "root" {
 			uid = 0
 		}
-		// Padres que falten: del jugador bajo su home y de root fuera (igual que el tar del real).
-		acc := ""
-		for _, parte := range strings.Split(strings.TrimPrefix(path.Dir(a.Ruta), "/"), "/") {
-			if parte == "" {
-				continue
-			}
-			acc += "/" + parte
-			if _, err := s.FS.Stat(vfs.Root, acc); err == nil {
-				continue
-			}
-			duid := 0
-			if strings.HasPrefix(acc, vfs.Home+"/") {
-				duid = vfs.UIDJugador
-			}
-			_ = s.FS.Sembrar(acc, true, 0o755, duid, duid, nil)
-		}
+		s.sembrarDirs(a.Ruta)
 		_ = s.FS.Sembrar(a.Ruta, a.Dir, modo, uid, uid, []byte(a.Contenido))
 	}
 	s.Sh = shell.Nuevo(s.Sis, "forja")
+}
+
+// sembrarDirs crea los padres que falten: del jugador bajo su home y de root fuera (igual que el
+// tar del modo real).
+func (s *Sesion) sembrarDirs(ruta string) {
+	acc := ""
+	for _, parte := range strings.Split(strings.TrimPrefix(path.Dir(ruta), "/"), "/") {
+		if parte == "" {
+			continue
+		}
+		acc += "/" + parte
+		if _, err := s.FS.Stat(vfs.Root, acc); err == nil {
+			continue
+		}
+		duid := 0
+		if strings.HasPrefix(acc, vfs.Home+"/") {
+			duid = vfs.UIDJugador
+		}
+		_ = s.FS.Sembrar(acc, true, 0o755, duid, duid, nil)
+	}
 }
 
 // Reiniciar devuelve el escenario al estado inicial.

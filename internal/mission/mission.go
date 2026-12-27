@@ -45,7 +45,7 @@ var (
 	reUsuario    = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
 	reOrden      = regexp.MustCompile(`^[A-Za-z0-9._+-]{1,64}$`)
 	reModo       = regexp.MustCompile(`^0?[0-7]{3,4}$`)
-	sondasTaller = map[string]bool{taller.SondaArchivo: true, taller.SondaUsuario: true, taller.SondaGrupo: true, taller.SondaProcesos: true, taller.SondaEntorno: true}
+	sondasTaller = map[string]bool{taller.SondaArchivo: true, taller.SondaUsuario: true, taller.SondaGrupo: true, taller.SondaProcesos: true, taller.SondaEntorno: true, taller.SondaGit: true}
 	reImageRef   = regexp.MustCompile(`^[a-z0-9]+([._/-][a-z0-9]+)*(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?$`)
 	rutas        = map[string]bool{"prereq": true, "docker": true, "kubernetes": true, "helm": true, "iac": true, "ansible": true, "cicd": true, "obs": true, "seguridad": true, "proyectos": true}
 	modos        = map[string]bool{ModoEmulado: true, ModoCodespaces: true, ModoLocal: true}
@@ -99,6 +99,8 @@ type Escenario struct {
 	Namespace string  `yaml:"namespace,omitempty" json:"namespace,omitempty"`
 	PSA       string  `yaml:"psa,omitempty" json:"psa,omitempty"`
 	Limpiar   Limpiar `yaml:"limpiar" json:"limpiar"`
+	// Repositorios Git iniciales (declarativos; se construyen antes de sembrar los archivos).
+	Repositorios []taller.RepoSemilla `yaml:"repositorios,omitempty" json:"repositorios,omitempty"`
 	// Archivos que se siembran en el taller al empezar (datos, nunca órdenes).
 	Archivos []ArchivoSemilla `yaml:"archivos,omitempty" json:"archivos,omitempty"`
 }
@@ -300,6 +302,25 @@ func (m *Mision) validate() error {
 	if len(e.Archivos) > 0 && !r.Taller {
 		add("escenario.archivos exige requisitos.taller: true")
 	}
+	if len(e.Repositorios) > 5 {
+		add("escenario.repositorios: máximo 5")
+	}
+	for _, rs := range e.Repositorios {
+		for _, x := range taller.ValidarRepo(rs, rutaTallerValida) {
+			add("escenario.%s", x)
+		}
+		for _, c := range rs.Commits {
+			for _, v := range c.Archivos {
+				total += len(v)
+			}
+		}
+	}
+	if total > 64<<10 {
+		add("escenario: el contenido total de archivos y repositorios supera 64 KiB")
+	}
+	if len(e.Repositorios) > 0 && !r.Taller {
+		add("escenario.repositorios exige requisitos.taller: true")
+	}
 	if r.Taller && !contains(r.Herramientas, "docker") {
 		add("una misión del taller exige requisitos.herramientas: [docker] (el taller real es un contenedor)")
 	}
@@ -329,7 +350,7 @@ func (m *Mision) validate() error {
 			if !r.Cluster {
 				add("validación %d: kube.objeto exige requisitos.cluster: true", i)
 			}
-		case taller.SondaArchivo, taller.SondaUsuario, taller.SondaGrupo, taller.SondaProcesos, taller.SondaEntorno:
+		case taller.SondaArchivo, taller.SondaUsuario, taller.SondaGrupo, taller.SondaProcesos, taller.SondaEntorno, taller.SondaGit:
 			if !r.Taller {
 				add("validación %d: %s exige requisitos.taller: true", i, v.Sonda)
 			}
@@ -341,6 +362,10 @@ func (m *Mision) validate() error {
 				if v.Formato != "" && v.Formato != "yaml" && v.Formato != "json" {
 					add("validación %d: formato debe ser yaml o json", i)
 				}
+			case taller.SondaGit:
+				if !rutaTallerValida(v.Ruta) {
+					add("validación %d: ruta %q inválida", i, v.Ruta)
+				}
 			case taller.SondaUsuario, taller.SondaGrupo:
 				if !reUsuario.MatchString(v.Nombre) {
 					add("validación %d: nombre de usuario o grupo inválido %q", i, v.Nombre)
@@ -350,8 +375,8 @@ func (m *Mision) validate() error {
 					add("validación %d: nombre de orden inválido %q", i, v.Nombre)
 				}
 			}
-			if v.Sonda != taller.SondaArchivo && (v.Ruta != "" || v.Formato != "") {
-				add("validación %d: ruta y formato solo valen para %s", i, taller.SondaArchivo)
+			if (v.Sonda != taller.SondaArchivo && v.Formato != "") || (v.Sonda != taller.SondaArchivo && v.Sonda != taller.SondaGit && v.Ruta != "") {
+				add("validación %d: ruta solo vale para %s y %s, y formato solo para %s", i, taller.SondaArchivo, taller.SondaGit, taller.SondaArchivo)
 			}
 		default:
 			add("validación %d: sonda desconocida %q", i, v.Sonda)

@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -184,6 +185,34 @@ func (e *Entorno) prepararTaller(ctx context.Context, m *mission.Mision, log fun
 		"--memory", tallerMemoria, "--pids-limit", tallerPids, "--cpus", tallerCPUs, ImagenTaller())
 	if err != nil || code != 0 {
 		return fmt.Errorf("no se pudo crear el taller: %s %v", strings.TrimSpace(se), err)
+	}
+	for _, rs := range m.Escenario.Repositorios {
+		for _, paso := range taller.Pasos(rs) {
+			if len(paso.Archivos) > 0 {
+				var as []mission.ArchivoSemilla
+				for ruta, contenido := range paso.Archivos {
+					as = append(as, mission.ArchivoSemilla{Ruta: ruta, Contenido: contenido, Propietario: "forja", Modo: "0644"})
+				}
+				sort.Slice(as, func(i, j int) bool { return as[i].Ruta < as[j].Ruta })
+				arch, err := tarSemillas(as, e.Ahora())
+				if err != nil {
+					return err
+				}
+				if _, se, code, err := e.runIn(ctx, arch, "docker", "cp", "--archive", "-", taller.Contenedor+":/"); err != nil || code != 0 {
+					return fmt.Errorf("no se pudieron copiar los archivos del repositorio %s: %s %v", rs.Ruta, strings.TrimSpace(se), err)
+				}
+			}
+			if len(paso.Argv) > 0 {
+				args := []string{"exec", "-u", "forja", "-w", "/home/forja"}
+				for _, kv := range paso.Env {
+					args = append(args, "-e", kv)
+				}
+				args = append(append(args, taller.Contenedor), paso.Argv...)
+				if _, se, code, err := e.runIn(ctx, nil, "docker", args...); err != nil || code != 0 {
+					return fmt.Errorf("no se pudo preparar el repositorio %s (%s): %s %v", rs.Ruta, strings.Join(paso.Argv, " "), strings.TrimSpace(se), err)
+				}
+			}
+		}
 	}
 	if len(m.Escenario.Archivos) > 0 {
 		arch, err := tarSemillas(m.Escenario.Archivos, e.Ahora())

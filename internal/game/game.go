@@ -56,7 +56,7 @@ func objeto(v mission.Validacion) string {
 	switch v.Sonda {
 	case mission.SondaKubeObjeto:
 		return fmt.Sprintf("%s/%s -n %s", v.Tipo, v.Nombre, v.Namespace)
-	case "taller.archivo":
+	case "taller.archivo", "taller.git":
 		return v.Ruta
 	case "taller.procesos":
 		return "procesos del taller"

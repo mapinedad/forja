@@ -14,6 +14,9 @@ RUN apt-get update \
       openssl procps sudo \
  && rm -rf /var/lib/apt/lists/*
 
+# Rama inicial de git: main (igual que el emulador). Sin esto, git init crea «master».
+RUN git config --system init.defaultBranch main
+
 # Usuario del jugador: uid 1000, grupo sudo y sudo sin contraseña (es un entorno desechable).
 RUN useradd --create-home --uid 1000 --shell /bin/bash forja \
  && usermod --append --groups sudo forja \

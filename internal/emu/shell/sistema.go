@@ -88,6 +88,7 @@ func NuevoSistema(f *vfs.FS, ahora func() time.Time, avanzar func(time.Duration)
 		{"/etc/hosts", 0o644, "127.0.0.1\tlocalhost\n::1\tlocalhost ip6-localhost ip6-loopback\n"},
 		{"/etc/os-release", 0o644, "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"\nNAME=\"Debian GNU/Linux\"\nVERSION_ID=\"13\"\nVERSION=\"13 (trixie)\"\nVERSION_CODENAME=trixie\nID=debian\n"},
 		{"/etc/profile", 0o644, perfilSistema},
+		{"/etc/gitconfig", 0o644, "[init]\n\tdefaultBranch = main\n"},
 		{"/etc/skel/.profile", 0o644, perfilDebian},
 		{"/etc/skel/.bashrc", 0o644, "# ~/.bashrc: executed by bash(1) for non-login shells.\n"},
 		{"/etc/skel/.bash_logout", 0o644, "# ~/.bash_logout: executed by bash(1) when login shell exits.\n"},

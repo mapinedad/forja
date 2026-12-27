@@ -233,6 +233,70 @@
               }
             }
           }
+        },
+        "repositorios": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ruta",
+              "commits"
+            ],
+            "properties": {
+              "ruta": {
+                "type": "string",
+                "pattern": "^/home/forja/"
+              },
+              "remoto": {
+                "type": "string",
+                "pattern": "^/home/forja/"
+              },
+              "rama": {
+                "type": "string"
+              },
+              "commits": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "mensaje"
+                  ],
+                  "properties": {
+                    "mensaje": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "rama": {
+                      "type": "string"
+                    },
+                    "archivos": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "borrar": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "solo_remoto": {
+                      "type": "boolean"
+                    },
+                    "desde": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -255,7 +319,8 @@
               "taller.usuario",
               "taller.grupo",
               "taller.procesos",
-              "taller.entorno"
+              "taller.entorno",
+              "taller.git"
             ]
           },
           "nombre": {

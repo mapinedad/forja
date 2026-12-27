@@ -18,7 +18,7 @@
 | Conceptos con laboratorio planificado | 185 |
 | Conceptos **sin laboratorio viable** hoy | 9 |
 | Conceptos con modo Emulado / Codespaces / Local | 106 / 182 / 181 |
-| Conceptos **construidos** (misión en `missions/` probada en CI) | **14** |
+| Conceptos **construidos** (misión en `missions/` probada en CI) | **20** |
 
 
 ## Cobertura de los temarios oficiales
@@ -179,7 +179,7 @@ Columnas: **N** = nivel (0 Fundamentos … 4 Master). **Modos**: E = emulado web
 | P-004 | Leer y editar archivos (cat, less, nano) | 0 | P-003 | `prereq-004-editar` | E C L | [doc](https://man7.org/linux/man-pages/man1/cat.1.html) | — | **Construido** (F1) |
 | P-005 | Pipes, redirección y grep | 0 | P-004 | `prereq-005-pipes` | E C L | [doc](https://www.gnu.org/software/bash/manual/bash.html) | — | **Construido** (F1) |
 | P-020 | Direcciones IP, puertos y localhost | 0 | P-001 | `prereq-020-ip-puertos` | E C L | [doc](https://www.rfc-editor.org/rfc/rfc791) | — | Pendiente: planificado F2 |
-| P-030 | Control de versiones: init, add, commit | 0 | P-003 | `prereq-030-git-commit` | E C L | [doc](https://git-scm.com/book/es/v2) | — | Pendiente: planificado F2 |
+| P-030 | Control de versiones: init, add, commit | 0 | P-003 | `prereq-030-git-commit` | E C L | [doc](https://git-scm.com/book/es/v2) | — | **Construido** (F1) |
 | P-040 | YAML: mapas, listas, escalares e indentación | 0 | P-004 | `prereq-040-yaml` | E C L | [doc](https://yaml.org/spec/1.2.2/) | — | Pendiente: planificado F2 |
 | P-006 | Permisos y propietarios (chmod, chown) | 1 | P-003 | `prereq-006-permisos` | E C L | [doc](https://man7.org/linux/man-pages/man1/chmod.1.html) | — | **Construido** (F1) |
 | P-007 | Usuarios, grupos y sudo | 1 | P-006 | `prereq-007-usuarios` | E C L | [doc](https://man7.org/linux/man-pages/man8/useradd.8.html) | — | **Construido** (F1) |
@@ -189,10 +189,10 @@ Columnas: **N** = nivel (0 Fundamentos … 4 Master). **Modos**: E = emulado web
 | P-021 | DNS: resolución de nombres (dig, nslookup) | 1 | P-020 | `prereq-021-dns` | E C L | [doc](https://www.rfc-editor.org/rfc/rfc1035) | — | Pendiente: planificado F2 |
 | P-022 | HTTP con curl (métodos, códigos, cabeceras) | 1 | P-020 | `prereq-022-http` | E C L | [doc](https://developer.mozilla.org/es/docs/Web/HTTP) | — | Pendiente: planificado F2 |
 | P-023 | TCP vs UDP y sockets en escucha (ss) | 1 | P-020 | `prereq-023-tcp-udp` | E C L | [doc](https://man7.org/linux/man-pages/man8/ss.8.html) | — | Pendiente: planificado F2 |
-| P-031 | Historial y diferencias (status, log, diff) | 1 | P-030 | `prereq-031-git-log` | E C L | [doc](https://git-scm.com/docs/git-log) | — | Pendiente: planificado F2 |
-| P-032 | Ramas y fusiones (branch, switch, merge) | 1 | P-031 | `prereq-032-git-ramas` | E C L | [doc](https://git-scm.com/docs/git-merge) | — | Pendiente: planificado F2 |
-| P-033 | Remotos, push, pull y pull requests — En E el remoto es simulado | 1 | P-032 | `prereq-033-git-remotos` | E C L | [doc](https://git-scm.com/docs/git-push) | — | Pendiente: planificado F2 |
-| P-035 | .gitignore y no versionar secretos | 1 | P-030 | `prereq-035-gitignore` | E C L | [doc](https://git-scm.com/docs/gitignore) | — | Pendiente: planificado F2 |
+| P-031 | Historial y diferencias (status, log, diff) | 1 | P-030 | `prereq-031-git-log` | E C L | [doc](https://git-scm.com/docs/git-log) | — | **Construido** (F1) |
+| P-032 | Ramas y fusiones (branch, switch, merge) | 1 | P-031 | `prereq-032-git-ramas` | E C L | [doc](https://git-scm.com/docs/git-merge) | — | **Construido** (F1) |
+| P-033 | Remotos, push, pull y pull requests — En E el remoto es simulado | 1 | P-032 | `prereq-033-git-remotos` | E C L | [doc](https://git-scm.com/docs/git-push) | — | **Construido** (F1) |
+| P-035 | .gitignore y no versionar secretos | 1 | P-030 | `prereq-035-gitignore` | E C L | [doc](https://git-scm.com/docs/gitignore) | — | **Construido** (F1) |
 | P-041 | YAML multidocumento, bloques literales y anclas | 1 | P-040 | `prereq-041-yaml-avanzado` | E C L | [doc](https://yaml.org/spec/1.2.2/) | — | Pendiente: planificado F2 |
 | P-042 | JSON y consultas con jq | 1 | P-040 | `prereq-042-json-jq` | E C L | [doc](https://jqlang.org/manual/) | — | Pendiente: planificado F2 |
 | P-011 | systemd y journalctl | 2 | P-008 | `prereq-011-systemd` | C L | [doc](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html) | CKA-TS-1 | Pendiente: planificado F2 |
@@ -201,7 +201,7 @@ Columnas: **N** = nivel (0 Fundamentos … 4 Master). **Modos**: E = emulado web
 | P-024 | NAT, rutas y puentes (base de las redes de contenedores) | 2 | P-023 | `prereq-024-nat` | C L | [doc](https://man7.org/linux/man-pages/man8/ip.8.html) | — | Pendiente: planificado F2 |
 | P-025 | TLS y certificados (openssl) | 2 | P-022 | `prereq-025-tls` | C L | [doc](https://www.rfc-editor.org/rfc/rfc8446) | — | Pendiente: planificado F2 |
 | P-026 | Cortafuegos básico (nftables) | 2 | P-024 | `prereq-026-firewall` | C L | [doc](https://wiki.nftables.org/) | — | Pendiente: planificado F2 |
-| P-034 | Conflictos de fusión y rebase | 2 | P-032 | `prereq-034-git-conflictos` | E C L | [doc](https://git-scm.com/docs/git-rebase) | — | Pendiente: planificado F2 |
+| P-034 | Conflictos de fusión y rebase | 2 | P-032 | `prereq-034-git-conflictos` | E C L | [doc](https://git-scm.com/docs/git-rebase) | — | **Construido** (F1) |
 
 ### Docker y Compose
 

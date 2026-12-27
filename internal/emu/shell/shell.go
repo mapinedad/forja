@@ -1225,3 +1225,6 @@ func (s *Shell) EjecutarArgv(argv []string, out, errw io.Writer) int {
 	}
 	return s.ultimo
 }
+
+// Exportar define una variable de entorno (como docker exec -e).
+func (s *Shell) Exportar(k, v string) { s.setVar(k, v, true) }

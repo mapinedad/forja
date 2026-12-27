@@ -51,6 +51,11 @@ func Normalizar(sonda string, doc any) any {
 			}
 		}
 		return out
+	case "taller.git":
+		// Los hashes de commit dependen de la fecha; los de árbol y blob son deterministas.
+		d := deepCopy(doc)
+		quitarClave(d, "commit")
+		return d
 	case "taller.entorno":
 		// Se comparan la orden resuelta, el PATH y las variables que no son del entorno base.
 		d := deepCopy(doc).(map[string]any)
@@ -199,4 +204,18 @@ func repr(v any) string {
 		return "{…}"
 	}
 	return "?"
+}
+
+func quitarClave(v any, k string) {
+	switch x := v.(type) {
+	case map[string]any:
+		delete(x, k)
+		for _, e := range x {
+			quitarClave(e, k)
+		}
+	case []any:
+		for _, e := range x {
+			quitarClave(e, k)
+		}
+	}
 }
