@@ -1,8 +1,8 @@
 # Estado del proyecto
 
-**Fase actual:** 1, corte vertical. **Terminada y fusionada** (PR #1, `55f3485`). La fase 2 espera tu aprobación.
-**Última actualización:** 2026-12-24
-**Rama:** `main` (fase 1). Sitio publicado en https://mapinedad.github.io/forja/.
+**Fase actual:** 2a (Prerrequisitos). **Terminada; pendiente de tu aprobación** (PR `fase-2` → `main`). La 2b (jefe X-001 y sistemas de juego) empieza solo con aprobación explícita.
+**Última actualización:** 2026-12-27
+**Rama:** `fase-2`. `main` tiene la fase 1, publicada en https://mapinedad.github.io/forja/.
 
 ## Decisiones tomadas
 | ID | Decisión | Fecha |
@@ -21,6 +21,40 @@
 | D12 | API de `forja ui` con 8 rutas cerradas (se añadieron "ver misión" y "pista") | 2026-12-24 |
 | D13 | CSP con `style-src 'unsafe-inline'` solo para estilos (xterm.js inyecta `<style>`); scripts estrictos | 2026-12-24 |
 | D14 | La solución explicada se desbloquea al superar la misión o tras usar las 3 pistas | 2026-12-24 |
+| D15 | Fase 2 en dos entregas: 2a (Prerrequisitos y emuladores) y 2b (X-001 y sistemas de juego) | 2026-12-26 |
+| D16 | WASM compilado sin inlining (`-gcflags=all=-l`): 12 % menos (2522 → 2215 KB gzip el día de la decisión), sin impacto apreciable en el emulador | 2026-12-27 |
+| D17 | Taller real = contenedor `forja-taller` construido **en la máquina del jugador** desde un Dockerfile embebido (base `debian:trixie-slim` por digest); no se publica ninguna imagen de Forja | 2026-12-27 |
+| D18 | Shell emulado sobre el analizador de `mvdan.cc/sh/v3` (BSD-3) con evaluación propia; jq propio (gojq añadía ~800 KB gzip y rompía el presupuesto) | 2026-12-27 |
+| D19 | Sondas del taller = mismas órdenes fijas en real (`docker exec`) y emulado (intérprete): el golden compara el mismo documento | 2026-12-27 |
+| D20 | P-011 (systemd) se practica con unidades y `systemctl enable`, sin arrancar servicios: en un contenedor el proceso 1 no es systemd. `start/status/journalctl` quedan explicados, no practicados (ver pendientes) | 2026-12-27 |
+
+## Fase 2a: qué se entregó
+- **29 misiones de Prerrequisitos** (P-001…P-013, P-020…P-026, P-030…P-035, P-040…P-042), cada una con solución correcta e incorrecta:
+  - 24 en los tres modos (emulado, Codespaces, local).
+  - 5 solo reales, como fija la matriz (P-011 systemd, P-012 namespaces/cgroups, P-024 interfaces y rutas, P-025 TLS, P-026 nftables).
+- **Shell emulado** (`internal/emu/shell`): bash acotado (tuberías, redirecciones, variables, `$(...)`, `if/for/while/case`, funciones, heredocs, `set -euo pipefail`) sobre un FS con permisos y propietarios; coreutils, `sed`, usuarios y `sudo`, procesos, `apt` simulado, red simulada (`curl`, `dig`, `ss`, `nc`). Prompt secundario para órdenes de varias líneas.
+- **Git emulado** (`internal/emu/git`) con hashes de blob y árbol idénticos a Git, fusión de tres vías con conflictos, rebase, remotos locales.
+- **jq emulado** (`internal/emu/jq`) y validación de YAML/JSON con límites (anclas acotadas).
+- **Taller real**: imagen local, `forja shell`, siembra por tar, repositorios Git declarativos, servicios auxiliares (nginx en `forja-red`), límites de recursos, capacidad `NET_ADMIN` opcional.
+- **10 sondas nuevas** `taller.*` (archivo, usuario, grupo, procesos, entorno, git, puertos, resolución, certificado, red, cortafuegos).
+- **Sitio**: aviso de licencias de terceros (`LICENCIAS-TERCEROS.txt`).
+
+## Criterios de salida de la fase 2a (resultado real en CI, commit `e1ca9b3`)
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| Correcta pasa / incorrecta falla, **emulado** | ✓ 26 misiones (24 nuevas) × 2 | Go `TestSolucionesEnEmulador`; Playwright `misiones.spec.ts`: 60/60 pruebas e2e |
+| Correcta pasa / incorrecta falla, **local** | ✓ 31 misiones (29 nuevas) × 2 | `real.yml` › modo local: «Todas las misiones reales: correcta pasa, incorrecta falla.» (Docker 28.0.4, Ubuntu 24.04) |
+| Correcta pasa / incorrecta falla, **Codespaces** | ✓ aproximado, 31 misiones × 2 | `real.yml` › mismo devcontainer en Actions: «Todas las misiones reales: correcta pasa, incorrecta falla.» y golden igual. **Sigue faltando la prueba manual en un Codespace real** |
+| Emulador = salida real | ✓ 24 misiones del taller | `TestEmuladorIgualQueReal` (46 golden nuevos; 48 en total en `test/golden/`); git comparado además con git 2.43 (`TestHashesIgualQueGitReal`) y jq con jq 1.7 (`TestIgualQueJqReal`, 48 filtros) |
+| Presupuestos | ✓ con poco margen | WASM 2365,6 KB (máx. 2560); JS+CSS 97,7 KB; carga total 2497,7 KB (máx. 3277); texto 0,9 s; **terminal 11,3 s (máx. 12)**; caché 0,8 s; motor 8,9 MB |
+| Recursos reales medidos | ✓ | taller en reposo < 1 MiB de 512 MiB; servicio web 4,7 MiB de 64 MiB |
+| Seguridad | ✓ | T16 y T17 nuevas; T6 y T9 ampliadas al taller ([modelo de amenazas](MODELO-AMENAZAS.md)) |
+| Fuzz | ✓ | 10 objetivos (nuevos: `FuzzShell`, `FuzzJq`). El fuzzing encontró un pánico del intérprete con `()0` (función sin nombre), corregido |
+
+## Hallazgos de la fase 2a
+- **Fidelidad**: el primer golden de las 29 misiones coincidió con el emulador sin cambios; los fallos encontrados vinieron de pruebas e2e (heredoc tecleado línea a línea, acentos en Playwright) y de Windows (finales de línea CRLF: ahora `.gitattributes` fuerza LF).
+- **Docker real**: `ip route add` sobre una interfaz apagada falla con «Device for nexthop is not up»; ahora figura en los errores comunes de P-024.
+- **Presupuesto WASM**: el emulador creció de 1,7 a 2,4 MB gzip. Sin inlining se recuperó un 12 %, pero la terminal tarda 11,3 s a 2 Mbps (máximo 12). **La fase 2b no cabe sin recortar o dividir el motor** (ver pendientes).
 
 ## Fase 1: qué se entregó
 - **Motor (Go):** `mission` (carga estricta + validación estructural previa del YAML), `check` (aserciones declarativas), `game`, `progress`, `limits`, `yamlseguro`.
@@ -61,17 +95,17 @@
 
 ## Pendiente
 **Requiere acción tuya:**
-- Aprobar el inicio de la fase 2.
-- Prueba manual en un Codespace real ([lista de verificación](CODESPACES.md)).
-- Borrar las ramas `fase-1` (ya fusionada) y `tmp-digests`: el proxy de esta sesión no me deja borrarlas.
-
-**Hecho el 2026-12-24:** PR #1 fusionado, GitHub Pages activo con origen "GitHub Actions", *Private vulnerability reporting* activado (la API devuelve `{"enabled":true}`), correo de contacto en `SECURITY.md` y `CODE_OF_CONDUCT.md`.
+- Aprobar la fase 2a y fusionar el PR `fase-2` → `main`.
+- Prueba manual en un Codespace real ([lista](CODESPACES.md)), incluida ahora una misión del taller (`forja start prereq-001-terminal`, `forja shell`, `forja check`).
+- Borrar las ramas `fase-1` y `tmp-digests` si siguen ahí.
+- **Decisión para la 2b:** el WASM está a 194 KB del límite y la terminal a 0,7 s. Opciones: (a) cargar los emuladores pesados (git, jq, red) en un segundo módulo bajo demanda; (b) subir el presupuesto a 3 MB y el de la terminal a 14 s; (c) recortar funciones del emulador. Recomiendo (a).
+- **Decisión pendiente (P-011):** practicar `systemctl start/status` y `journalctl` exige systemd como proceso 1, es decir, un contenedor `--privileged` o una VM. Propongo resolverlo junto con la decisión de VMs locales de la fase 10.
 
 **Técnico:**
-- Requisitos medidos en la CI (`MEDICION` en `real.yml`, run del commit `22db783`): el contenedor `forja-web` usa 5,3 MiB y el nodo kind 564,5 MiB y 6 % de CPU en reposo con 3 réplicas. Los valores declarados (256 MB y 2048 MB) los cubren con margen; se afinarán cuando haya más misiones.
-- El devcontainer instala solo lo que necesita la fase 1 (Docker, Go, kind, kubectl, Helm). OpenTofu y ansible-core entran en sus fases (6 y 7). **Desviación** respecto al plan, que los listaba en la fase 1.
+- Matriz: 194 conceptos; 32 construidos (29 de la 2a y 3 de la fase 1), según `docs/MATRIZ-COBERTURA.md`.
+- Paquetes de la imagen del taller sin versión fija (se acepta en el modelo de amenazas §4).
 - Pruebas reales en macOS y Windows/WSL2: solo manuales.
-- Amenazas sin cubrir todavía: T4 (política de manifiestos), T9 (límites de contenedores propios), T12 (releases firmadas), T13 (aviso de puerto público).
+- Amenazas sin cubrir todavía: T4 (política de manifiestos), T12 (releases firmadas), T13 (aviso de puerto público).
 
 ## Limitaciones conocidas
 - En esta sesión no hay daemon de Docker ni acceso a registros: todo lo real se prueba en GitHub Actions.

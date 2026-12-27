@@ -4,7 +4,7 @@
 
 Gratuito, open source (Apache-2.0), sin cuentas ni telemetría.
 
-> Estado: **fase 1** (corte vertical). Hay 2 misiones jugables: un contenedor web con Docker y un Deployment con Kubernetes. El plan completo está en [`docs/PLAN.md`](docs/PLAN.md) y el estado actual en [`docs/ESTADO.md`](docs/ESTADO.md).
+> Estado: **fase 2a**. Hay 31 misiones: las 29 de la ruta de Prerrequisitos (terminal, Linux, redes, Git, YAML y JSON), un contenedor web con Docker y un Deployment con Kubernetes. El plan completo está en [`docs/PLAN.md`](docs/PLAN.md) y el estado actual en [`docs/ESTADO.md`](docs/ESTADO.md).
 
 ## Tres formas de jugar, mismas misiones
 
@@ -28,6 +28,8 @@ make build                       # requiere Go (versión en go.mod)
 ./bin/forja check                # valida
 ./bin/forja ui                   # opcional: la misma interfaz web, conectada a tu máquina
 ```
+
+Para las misiones de Prerrequisitos, `forja start` prepara el **taller**: un contenedor Linux propio de Forja (`forja-taller`, Debian 13) que se construye en tu máquina la primera vez. Entra con `forja shell`; nada de lo que hagas ahí toca tu sistema.
 
 Para las misiones de Kubernetes, `forja start` crea un clúster **kind** dedicado llamado `forja` (Kubernetes v1.37.0, imagen fijada por digest) con un kubeconfig propio en `~/.local/state/forja/kubeconfig`. Ejecuta `eval "$(forja env)"` en tu terminal para que `kubectl` apunte a él.
 
