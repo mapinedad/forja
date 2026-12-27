@@ -1,8 +1,8 @@
 # Estado del proyecto
 
-**Fase actual:** 2a (Prerrequisitos). **Terminada; pendiente de tu aprobación** (PR `fase-2` → `main`). La 2b (jefe X-001 y sistemas de juego) empieza solo con aprobación explícita.
+**Fase actual:** 2b (jefe X-001 y sistemas de juego), **en curso** en la rama `fase-2b`. La 2a está aprobada (2026-12-27); su PR #2 (`fase-2` → `main`) lo fusionas tú.
 **Última actualización:** 2026-12-27
-**Rama:** `fase-2`. `main` tiene la fase 1, publicada en https://mapinedad.github.io/forja/.
+**Rama:** `fase-2b` (sale de `fase-2`). `main` tiene la fase 1, publicada en https://mapinedad.github.io/forja/.
 
 ## Decisiones tomadas
 | ID | Decisión | Fecha |
@@ -26,6 +26,8 @@
 | D17 | Taller real = contenedor `forja-taller` construido **en la máquina del jugador** desde un Dockerfile embebido (base `debian:trixie-slim` por digest); no se publica ninguna imagen de Forja | 2026-12-27 |
 | D18 | Shell emulado sobre el analizador de `mvdan.cc/sh/v3` (BSD-3) con evaluación propia; jq propio (gojq añadía ~800 KB gzip y rompía el presupuesto) | 2026-12-27 |
 | D19 | Sondas del taller = mismas órdenes fijas en real (`docker exec`) y emulado (intérprete): el golden compara el mismo documento | 2026-12-27 |
+| D21 | P-011: arrancar systemd de verdad (contenedor `--privileged` o VM) se decide junto con las VMs locales de la fase 10 | 2026-12-27 |
+| D22 | Sitio en el WASM para la 2b: aprobada la opción (a), un segundo módulo bajo demanda. **Revisada tras medir** (ver «Pendiente»): git y jq solo pesan 149 KB, y un segundo módulo de Go añade otros 540 KB de runtime y no puede compartir el sistema de archivos del shell. Propuesta: un WASM por ruta (lo que ya preveía §8 de la arquitectura) y misiones fuera del WASM. Pendiente de tu confirmación | 2026-12-27 |
 | D20 | P-011 (systemd) se practica con unidades y `systemctl enable`, sin arrancar servicios: en un contenedor el proceso 1 no es systemd. `start/status/journalctl` quedan explicados, no practicados (ver pendientes) | 2026-12-27 |
 
 ## Fase 2a: qué se entregó
@@ -96,11 +98,10 @@
 
 ## Pendiente
 **Requiere acción tuya:**
-- Aprobar la fase 2a y fusionar el PR `fase-2` → `main`.
-- Prueba manual en un Codespace real ([lista](CODESPACES.md)), incluida ahora una misión del taller (`forja start prereq-001-terminal`, `forja shell`, `forja check`).
+- Fusionar el PR #2 (`fase-2` → `main`).
+- Prueba manual en un Codespace real ([lista](CODESPACES.md), con la nueva sección del taller).
 - Borrar las ramas `fase-1` y `tmp-digests` si siguen ahí.
-- **Decisión para la 2b:** el WASM está a 194 KB del límite y la terminal a 0,7 s. Opciones: (a) cargar los emuladores pesados (git, jq, red) en un segundo módulo bajo demanda; (b) subir el presupuesto a 3 MB y el de la terminal a 14 s; (c) recortar funciones del emulador. Recomiendo (a).
-- **Decisión pendiente (P-011):** practicar `systemctl start/status` y `journalctl` exige systemd como proceso 1, es decir, un contenedor `--privileged` o una VM. Propongo resolverlo junto con la decisión de VMs locales de la fase 10.
+- **Confirmar D22** (WASM por ruta en lugar de la opción a). Medido en KB gzip-9, sobre 2350 KB en total: runtime de Go 540; shell (mvdan/sh, vfs, coreutils, red) +836; cargador de misiones (YAML y validación) +552; docker y kube +342; git y jq +149; misiones incrustadas +92, que crecen con cada misión.
 
 **Técnico:**
 - Matriz: 194 conceptos; 32 construidos (29 de la 2a y 3 de la fase 1), según `docs/MATRIZ-COBERTURA.md`.

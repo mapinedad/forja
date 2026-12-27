@@ -67,6 +67,19 @@ Se entrega en dos partes, cada una con su aprobación (decisión del 2026-12-26)
 - **2a:** ruta **Prerrequisitos** (P-001…P-042, 29 conceptos); emulador de shell ampliado, git emulado, jq y validación de YAML/JSON; taller real (contenedor propio) con sus sondas.
 - **2b:** jefe N0 (X-001); árbol de habilidades (generado desde la matriz), insignias, repaso espaciado (SM-2) y prueba de ubicación v1.
 
+### Fase 2b: entregables y criterios de salida
+1. **Motor WASM por ruta** (hace sitio para la 2b y las fases siguientes; ver D22 en `ESTADO.md`).
+   - El mismo código se compila con etiquetas de build: un módulo para Prerrequisitos (shell, git y jq) y otro para Docker y Kubernetes. Cada fase futura añade su ruta sin engordar las demás.
+   - Las misiones dejan de ir incrustadas en el WASM. La web pasa al motor la definición de la misión al empezarla y el motor la valida con el mismo cargador estricto.
+   - El navegador solo descarga el módulo de la misión que juegas, y el service worker lo guarda en caché.
+   - Criterio: cada módulo cumple los presupuestos de §8 de la arquitectura, medidos en la CI, y `os/exec` no aparece en ninguno.
+2. **Jefe X-001 «Tu primer día»**: una misión de varias validaciones que combina terminal, Git y YAML, en los modos E, C y L. Criterio: la solución correcta pasa y la incorrecta falla en los tres modos, y coincide con el golden real.
+3. **Árbol de habilidades**: se genera desde `curriculum/matriz.yaml` (`make matriz` produce además un JSON para la web), con el estado por concepto: bloqueado, disponible o superado. Criterio: la web lo muestra, se navega con teclado y se comprueba con e2e y axe.
+4. **Insignias**: reglas declarativas sobre el progreso (rutas completadas, misión sin pistas, jefe superado), evaluadas por el mismo código en el CLI y en la web. Criterio: hay pruebas unitarias de cada regla.
+5. **Repaso espaciado (SM-2)**: implementado según la descripción publicada por SuperMemo, que se cita en el código. Cada misión superada entra en la cola de repaso. Criterio: pruebas contra los valores de la referencia; `forja repaso` y la web muestran lo que toca hoy.
+6. **Prueba de ubicación v1**: preguntas cortas por ruta que marcan como «visto» lo que ya dominas, sin dar XP. Criterio: las preguntas son datos validados por esquema y se prueban con e2e.
+- Además: la exportación y la importación del progreso conservan insignias y repasos (con pruebas de ida y vuelta), y `ESTADO.md` y `CLAUDE.md` quedan actualizados.
+
 ## Fase 3: Docker y Compose
 - D-001…D-023 y C-001…C-003.
 - Motor del modo "rompe y arregla".
