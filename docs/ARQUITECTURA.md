@@ -201,17 +201,24 @@ Ver [`MODELO-AMENAZAS.md`](MODELO-AMENAZAS.md). Resumen de las garantías estruc
 
 | Métrica | Presupuesto | Línea base medida |
 |---|---|---|
-| `motor.wasm` gzip-9 | ≤ 2.5 MB | 1.71 MB (fase 1, motor completo) |
+| Cada módulo `forja-<módulo>.wasm`, gzip-9 (D22) | ≤ 2.5 MB | prereq 2,21 MB y contenedores 2,19 MB (fase 2b; el motor único de la 2a pesaba 2,35 MB) |
 | JS + CSS inicial gzip | ≤ 300 KB | 97 KB |
-| Carga total, primera visita, gzip | ≤ 3.2 MB | 1.81 MB |
+| Carga total, primera visita, gzip: la aplicación más el módulo más pesado con su paquete de misiones | ≤ 3.2 MB | 2,38 MB |
 | Texto de la misión visible a 2 Mbps (Playwright; servidor limitado a 256 KB/s para todo el tráfico, Worker incluido) | ≤ 2 s | 0,88 s |
-| Terminal interactiva, primera visita a 2 Mbps | ≤ 12 s | 8,7 s |
-| Terminal interactiva, visita en caché | ≤ 1.5 s | 0,35 s |
+| Terminal interactiva, primera visita a 2 Mbps | ≤ 12 s | 10,8 s (fase 2b) |
+| Terminal interactiva, visita en caché | ≤ 1.5 s | 0,83 s (fase 2b) |
 | Memoria del motor tras 10 000 comandos (Go `runtime.MemStats` dentro del WASM) | `Sys` ≤ 150 MB; `HeapAlloc` sin crecer > 10 % entre los comandos 5 000 y 10 000 | Sys 8,6 MB; heap 0,3 → 0,4 MB |
 | Memoria de `forja ui` tras 30 000 peticiones (Go `MemStats`, `TestEstresMemoria`) | `Sys` ≤ 100 MB; heap sin crecer > 10 % | Sys 21,9 MB; heap 0,6 → 0,2 MB |
 | Salida retenida por comando en el emulador | ≤ 1 MiB (buffer circular) | — |
 
-GitHub Pages no permite configurar la compresión: el presupuesto se mide contra gzip, que es el peor caso. Si en la fase 1 el motor supera 2.5 MB, se parte en un WASM por ruta.
+GitHub Pages no permite configurar la compresión: el presupuesto se mide contra gzip, que es el peor caso.
+
+**Un WASM por módulo (D22, fase 2b).** El mismo código se compila con etiquetas de build: `forja_prereq` (shell, Git y jq) y `forja_contenedores` (shell, Docker y Kubernetes). Cada fase futura añade su módulo sin engordar los demás.
+- **Qué módulo usa cada misión** lo deduce `Mision.Modulo()` de lo que observa y prepara. Una misión que mezcle el taller con Docker o Kubernetes se rechaza hasta que exista un módulo con ambos.
+- **Las misiones no van incrustadas.** `forja-catalogo` publica `misiones.json`, con el texto, el módulo y un índice de XP y pistas, y un `misiones-<módulo>.json` por módulo con sus `mision.yaml` y `es.md`.
+- **Carga en el navegador.** El worker recibe el módulo como nombre (`new Worker(url, {name})`). Descarga su WASM y su paquete, y llama a `cargar`, que valida las misiones con el mismo cargador estricto y el índice.
+- **Progreso.** Se valida con el índice de todas las misiones, así que un módulo no pierde lo ganado en otro.
+- **Caché.** El service worker precarga la aplicación y el primer módulo usado; los demás se guardan al usarse.
 
 ## 9. Estructura del repositorio
 

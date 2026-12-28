@@ -3,9 +3,11 @@
 # el emulador no es sensible a esa pérdida de velocidad. Decisión D16 en docs/ESTADO.md.
 GOFLAGS_WASM := -trimpath -gcflags=all=-l -ldflags="-s -w"
 GOROOT := $(shell go env GOROOT)
+# Módulos del motor WASM (D22): uno por grupo de rutas. Deben coincidir con mission.Modulos.
+MODULOS := prereq contenedores
 FUZZTIME ?= 30s
 
-.PHONY: all build wasm web test test-race fuzz vet matriz matriz-check budgets e2e test-real licencias clean
+.PHONY: all build wasm web test test-modulos test-race fuzz vet matriz matriz-check budgets e2e test-real licencias clean
 
 all: build web
 
@@ -14,9 +16,10 @@ build:
 
 wasm:
 	mkdir -p web/gen
-	GOOS=js GOARCH=wasm go build $(GOFLAGS_WASM) -o web/gen/forja.wasm ./cmd/forja-wasm
+	rm -f web/gen/forja*.wasm
+	for m in $(MODULOS); do GOOS=js GOARCH=wasm go build $(GOFLAGS_WASM) -tags forja_$$m -o web/gen/forja-$$m.wasm ./cmd/forja-wasm || exit 1; done
 	cp "$(GOROOT)/lib/wasm/wasm_exec.js" web/gen/wasm_exec.js
-	go run ./cmd/forja-catalogo > web/gen/misiones.json
+	go run ./cmd/forja-catalogo -paquetes web/gen > web/gen/misiones.json
 
 web: wasm
 	cd web && npm ci --no-audit --no-fund
@@ -27,11 +30,18 @@ web: wasm
 vet:
 	@test -z "$$(gofmt -l .)" || (echo "gofmt pendiente:"; gofmt -l .; exit 1)
 	go vet ./...
-	@echo "El binario WASM no debe depender de os/exec ni net:"
-	@! GOOS=js GOARCH=wasm go list -deps ./cmd/forja-wasm | grep -E '^(os/exec|net|net/http)$$'
+	@echo "Ningún módulo WASM debe depender de os/exec ni net:"
+	@for m in $(MODULOS); do ! GOOS=js GOARCH=wasm go list -tags forja_$$m -deps ./cmd/forja-wasm | grep -E '^(os/exec|net|net/http)$$' || exit 1; done
+	@echo "El módulo prereq no debe incluir Docker ni Kubernetes, ni el de contenedores Git ni jq:"
+	@! GOOS=js GOARCH=wasm go list -tags forja_prereq -deps ./cmd/forja-wasm | grep -E '/internal/emu/(docker|kube)$$'
+	@! GOOS=js GOARCH=wasm go list -tags forja_contenedores -deps ./cmd/forja-wasm | grep -E '/internal/emu/(git|jq)$$'
 
-test:
+test: test-modulos
 	go test ./...
+
+# Cada módulo se prueba por separado: sus misiones pasan con solo sus emuladores.
+test-modulos:
+	for m in $(MODULOS); do go test -count=1 -tags forja_$$m ./internal/emu/ ./internal/api/ ./internal/golden/ || exit 1; done
 
 test-race:
 	go test -race -short ./...

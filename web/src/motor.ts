@@ -24,12 +24,16 @@ export class MotorEmulado implements Motor {
   private listo!: Promise<void>;
   onReinicio?: () => void;
 
-  constructor(private base = "./") {
+  /** modulo: el WASM que se descarga (D22); lo indica `modulo` en misiones.json. */
+  constructor(
+    readonly modulo: string,
+    private base = "./",
+  ) {
     this.arrancar();
   }
 
   private arrancar() {
-    this.worker = new Worker(this.base + "worker.js");
+    this.worker = new Worker(this.base + "worker.js", { name: this.modulo });
     this.listo = new Promise((resolve, reject) => {
       const h = (ev: MessageEvent) => {
         if (ev.data?.tipo === "listo") {
@@ -61,6 +65,17 @@ export class MotorEmulado implements Motor {
 
   esperar(): Promise<void> {
     return this.listo;
+  }
+
+  /** Termina el worker sin arrancar otro (cambio de módulo). */
+  cerrar() {
+    this.onReinicio = undefined;
+    this.worker.terminate();
+    for (const [, p] of this.pendientes) {
+      clearTimeout(p.t);
+      p.ko(new ErrorMotor("el motor se cerró"));
+    }
+    this.pendientes.clear();
   }
 
   /** Mata el worker (p. ej. si un comando se cuelga) y arranca uno nuevo. Se pierde el estado. */

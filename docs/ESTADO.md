@@ -1,8 +1,8 @@
 # Estado del proyecto
 
-**Fase actual:** 2b (jefe X-001 y sistemas de juego), **en curso** en la rama `fase-2b`. La 2a está aprobada (2026-12-27); su PR #2 (`fase-2` → `main`) lo fusionas tú.
-**Última actualización:** 2026-12-27
-**Rama:** `fase-2b` (sale de `fase-2`). `main` tiene la fase 1, publicada en https://mapinedad.github.io/forja/.
+**Fase actual:** 2b (jefe X-001 y sistemas de juego), **en curso** en la rama `fase-2b`. Entrega 1 de 6 hecha: motor WASM por módulo. La 2a está aprobada y fusionada en `main` (PR #2).
+**Última actualización:** 2026-12-28
+**Rama:** `fase-2b`. `main` tiene las fases 1 y 2a, publicadas en https://mapinedad.github.io/forja/.
 
 ## Decisiones tomadas
 | ID | Decisión | Fecha |
@@ -27,8 +27,29 @@
 | D18 | Shell emulado sobre el analizador de `mvdan.cc/sh/v3` (BSD-3) con evaluación propia; jq propio (gojq añadía ~800 KB gzip y rompía el presupuesto) | 2026-12-27 |
 | D19 | Sondas del taller = mismas órdenes fijas en real (`docker exec`) y emulado (intérprete): el golden compara el mismo documento | 2026-12-27 |
 | D21 | P-011: arrancar systemd de verdad (contenedor `--privileged` o VM) se decide junto con las VMs locales de la fase 10 | 2026-12-27 |
-| D22 | Sitio en el WASM para la 2b: aprobada la opción (a), un segundo módulo bajo demanda. **Revisada tras medir** (ver «Pendiente»): git y jq solo pesan 149 KB, y un segundo módulo de Go añade otros 540 KB de runtime y no puede compartir el sistema de archivos del shell. Propuesta: un WASM por ruta (lo que ya preveía §8 de la arquitectura) y misiones fuera del WASM. Pendiente de tu confirmación | 2026-12-27 |
+| D22 | **Un WASM por módulo y las misiones fuera del WASM** (confirmado el 2026-12-28; sustituye a la opción a). Medido sobre los 2350 KB del motor único: git y jq solo pesaban 149 KB, y un segundo módulo de Go añadía 540 KB de runtime y no podía compartir el sistema de archivos del shell. Diseño en ARQUITECTURA §8 | 2026-12-28 |
 | D20 | P-011 (systemd) se practica con unidades y `systemctl enable`, sin arrancar servicios: en un contenedor el proceso 1 no es systemd. `start/status/journalctl` quedan explicados, no practicados (ver pendientes) | 2026-12-27 |
+
+## Fase 2b, entrega 1: motor WASM por módulo (D22)
+- **Módulos:** `forja-prereq.wasm` (shell, Git y jq) y `forja-contenedores.wasm` (shell, Docker y Kubernetes), compilados del mismo código con etiquetas de build. `Mision.Modulo()` deduce el módulo de cada misión y rechaza las que mezclan ambos.
+- **Misiones fuera del WASM:** `misiones.json` (con el índice de XP y pistas) y `misiones-<módulo>.json`. El motor las carga con `cargar` y las valida con el cargador estricto.
+- **Progreso:** se valida con el índice, así que pasar de un módulo a otro no pierde nada (`TestProgresoEntreModulos` y la e2e «cambiar de módulo conserva el progreso»).
+- **Web:**
+  - La lista y el progreso se pintan sin motor.
+  - Al abrir una misión de otro módulo se cambia de worker, en cola para que dos clics seguidos no se pisen.
+  - El service worker precarga la aplicación y el primer módulo, y guarda los demás al usarlos.
+- **Medido** (gzip-9 de Node, como en la CI):
+
+  | Medida | Ahora | Antes (motor único) |
+  |---|---|---|
+  | `forja-prereq.wasm` | 2212,6 KB | 2350 KB |
+  | `forja-contenedores.wasm` | 2194,3 KB | 2350 KB |
+  | Primera visita (aplicación más el módulo más pesado) | 2381,1 KB | — |
+  | Terminal lista a 2 Mbps | 10 781 ms | 11 267 ms |
+  | Visita con caché | 829 ms | — |
+- **Pruebas locales:** `make vet` (sin `os/exec` ni `net` en ningún módulo, y cada módulo sin los emuladores del otro), `make test` (incluye `make test-modulos`: 24 misiones de prerrequisitos y 2 de contenedores, cada una con su módulo) y las 62 e2e en Chrome.
+- **Hallazgo:** al recargar, el service worker servía `worker.js` sin la query `?m=` y el worker se quedaba sin módulo. Ahora el módulo va en el nombre del worker.
+- **El ahorro inicial es modesto** (−140 a −160 KB por módulo): el shell y el cargador de misiones son la base fija de todos los módulos. Lo que se gana es que el tamaño ya no crece con cada fase ni con cada misión.
 
 ## Fase 2a: qué se entregó
 - **29 misiones de Prerrequisitos** (P-001…P-013, P-020…P-026, P-030…P-035, P-040…P-042), cada una con solución correcta e incorrecta:
@@ -46,7 +67,7 @@
 |---|---|---|
 | Correcta pasa / incorrecta falla, **emulado** | ✓ 26 misiones (24 nuevas) × 2 | Go `TestSolucionesEnEmulador`; Playwright `misiones.spec.ts`: 60/60 pruebas e2e |
 | Correcta pasa / incorrecta falla, **local** | ✓ 31 misiones (29 nuevas) × 2 | `real.yml` › modo local: «Todas las misiones reales: correcta pasa, incorrecta falla.» (Docker 28.0.4, Ubuntu 24.04) |
-| Correcta pasa / incorrecta falla, **Codespaces** | ✓ aproximado, 31 misiones × 2 | `real.yml` › mismo devcontainer en Actions: «Todas las misiones reales: correcta pasa, incorrecta falla.» y golden igual. **Sigue faltando la prueba manual en un Codespace real** |
+| Correcta pasa / incorrecta falla, **Codespaces** | ✓ | `real.yml` › mismo devcontainer en Actions: «Todas las misiones reales: correcta pasa, incorrecta falla.» y golden igual. **Prueba manual en un Codespace real: superada** (la hiciste el 2026-12-28) |
 | Emulador = salida real | ✓ 24 misiones del taller | `TestEmuladorIgualQueReal` (46 golden nuevos; 48 en total en `test/golden/`); git comparado además con git 2.43 (`TestHashesIgualQueGitReal`) y jq con jq 1.7 (`TestIgualQueJqReal`, 48 filtros) |
 | Presupuestos | ✓ con poco margen | WASM 2365,6 KB (máx. 2560); JS+CSS 97,7 KB; carga total 2497,7 KB (máx. 3277); texto 0,9 s; **terminal 11,3 s (máx. 12)**; caché 0,8 s; motor 8,9 MB |
 | Recursos reales medidos | ✓ | taller en reposo < 1 MiB de 512 MiB; servicio web 4,7 MiB de 64 MiB |
@@ -81,7 +102,7 @@
 |---|---|---|
 | Correcta pasa / incorrecta falla, modo **emulado** | ✓ 2 misiones × 2 casos | Go `TestSolucionesEnEmulador` + Playwright `misiones.spec.ts` (teclado + botón Validar) |
 | Correcta pasa / incorrecta falla, modo **local** | ✓ | `real.yml` › modo local: "Todas las misiones reales: correcta pasa, incorrecta falla." (Docker 28.0.4, kind v0.33.0, kubectl v1.37.3) |
-| Correcta pasa / incorrecta falla, modo **Codespaces** | ✓ aproximado | `real.yml` › mismo devcontainer en Actions (Docker 29.10.2, kind v0.33.0). **Falta la prueba manual en un Codespace real** ([lista](CODESPACES.md)) |
+| Correcta pasa / incorrecta falla, modo **Codespaces** | ✓ | `real.yml` › mismo devcontainer en Actions (Docker 29.10.2, kind v0.33.0). Prueba manual en un Codespace real superada el 2026-12-28 ([lista](CODESPACES.md)) |
 | Emulador = salida real normalizada | ✓ | `TestEmuladorIgualQueReal` contra `test/golden/` y contra la captura recién hecha en cada run |
 | Presupuestos | ✓ | WASM 1714 KB (máx. 2560); JS+CSS 97,5 KB (máx. 300); carga total 1820 KB (máx. 3277); texto 0,8 s (máx. 2); terminal 8,6 s (máx. 12); caché 0,2 s (máx. 1,5); motor 8,6 MB tras 10 000 comandos; `forja ui` 21,9 MB tras 30 000 peticiones |
 | Seguridad T1, T2, T3, T6, T7, T8, T15 | ✓ | `internal/server`, `internal/mission`, `internal/yamlseguro`, `internal/real`, `test/real/seguridad.sh`, `seguridad.spec.ts` |
@@ -98,10 +119,9 @@
 
 ## Pendiente
 **Requiere acción tuya:**
-- Fusionar el PR #2 (`fase-2` → `main`).
-- Prueba manual en un Codespace real ([lista](CODESPACES.md), con la nueva sección del taller).
-- Borrar las ramas `fase-1` y `tmp-digests` si siguen ahí.
-- **Confirmar D22** (WASM por ruta en lugar de la opción a). Medido en KB gzip-9, sobre 2350 KB en total: runtime de Go 540; shell (mvdan/sh, vfs, coreutils, red) +836; cargador de misiones (YAML y validación) +552; docker y kube +342; git y jq +149; misiones incrustadas +92, que crecen con cada misión.
+- Borrar las ramas `fase-1`, `fase-2` y `tmp-digests` si siguen ahí (desde esta sesión no se pueden borrar).
+
+**Siguiente en la 2b:** jefe X-001, árbol de habilidades, insignias, repaso SM-2 y prueba de ubicación (`PLAN.md`, entregables 2 a 6).
 
 **Técnico:**
 - Matriz: 194 conceptos; 32 construidos (29 de la 2a y 3 de la fase 1), según `docs/MATRIZ-COBERTURA.md`.

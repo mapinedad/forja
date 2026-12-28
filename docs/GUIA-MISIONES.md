@@ -15,6 +15,14 @@ missions/<ruta>/<id>/
 
 `<ruta>` es una de: `prereq`, `docker`, `kubernetes`, `helm`, `iac`, `ansible`, `cicd`, `obs`, `seguridad`, `proyectos`. El directorio debe coincidir con `ruta` e `id`.
 
+## Módulo del motor emulado
+
+En el navegador cada misión se juega con el WASM de su módulo (D22), que se deduce solo de lo que la misión valida y prepara:
+- Sondas `taller.*` o `requisitos.taller: true`: módulo **prereq** (shell, Git, jq y red).
+- Sondas `docker.contenedor` o `kube.objeto`, `escenario.namespace` o `escenario.limpiar.contenedores`: módulo **contenedores**.
+
+Una misión que mezcle los dos se rechaza al cargarla, porque todavía no hay un módulo con ambos.
+
 ## `mision.yaml`
 
 Ejemplo real: [`missions/docker/docker-001-primer-contenedor/mision.yaml`](../missions/docker/docker-001-primer-contenedor/mision.yaml).

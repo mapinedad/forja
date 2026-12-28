@@ -188,6 +188,9 @@ func Parse(yamlData, mdData []byte) (*Mision, error) {
 	if err := m.validate(); err != nil {
 		return nil, fmt.Errorf("misión %q: %w", m.ID, err)
 	}
+	if _, err := m.modulo(); err != nil {
+		return nil, fmt.Errorf("misión %q: %w", m.ID, err)
+	}
 	return &m, nil
 }
 

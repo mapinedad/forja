@@ -11,3 +11,4 @@
 /testdata/fuzz-cache/
 .DS_Store
 /test/golden-capturado/
+/web/gen/

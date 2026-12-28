@@ -23,6 +23,8 @@ jobs:
         run: make vet
       - name: pruebas unitarias e integración (incluye golden emulador vs real)
         run: go test -count=1 ./...
+      - name: cada módulo del motor WASM por separado (D22)
+        run: make test-modulos
       - name: detector de carreras
         run: make test-race
       - name: fuzzing corto (30 s por objetivo)

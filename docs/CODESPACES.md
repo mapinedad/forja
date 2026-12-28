@@ -31,7 +31,7 @@ Según la documentación de GitHub, consultada el 2026-12-23 ([fuente](https://d
 
 ## Lista de verificación manual (fase 1)
 
-La CI ejecuta el mismo devcontainer en GitHub Actions, pero no puede crear un Codespace real. Comprobación manual pendiente, una vez:
+La CI ejecuta el mismo devcontainer en GitHub Actions, pero no puede crear un Codespace real. Por eso se comprueba a mano una vez. **Hecho el 2026-12-28: todo funcionó** (informe del usuario).
 
 - [ ] El Codespace se crea con 2 núcleos y 8 GB, y `forja doctor` sale en verde.
 - [ ] `docker-001-primer-contenedor` y `k8s-010-deployment` se completan con `forja check`.

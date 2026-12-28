@@ -109,6 +109,7 @@ func TestRechazaContenidoMalicioso(t *testing.T) {
 		"sonda desconocida": strings.Replace(base(), "sonda: docker.contenedor", "sonda: shell.exec", 1),
 		"regex inválida":    strings.Replace(base(), `coincide: '^(docker`, `coincide: '((^(docker`, 1),
 		"prueba fuera":      strings.Replace(base(), "correcta: solucion/correcta.sh", "correcta: ../../etc/passwd", 1),
+		"mezcla módulos":    strings.Replace(base(), "  cluster: false\n", "  cluster: false\n  taller: true\n", 1),
 	}
 	for nombre, y := range casos {
 		if _, err := mission.Parse([]byte(y), []byte(md)); err == nil {
