@@ -1,0 +1,42 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-010-paquetes
+ruta: prereq
+nivel: 1
+titulo: "Instala y desinstala paquetes con apt"
+resumen: "Actualiza los índices de paquetes, instala tree y desinstala nano usando apt y sudo."
+conceptos: [P-010]
+prerequisitos: [prereq-007-usuarios]
+modos: [emulado, codespaces, local]
+xp: 60
+duracion_min: 15
+requisitos:
+  cpu: 1
+  ram_mb: 512
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+validacion:
+  - sonda: taller.entorno
+    nombre: tree
+    afirmar:
+      - ruta: "comando"
+        igual: "/usr/bin/tree"
+        mensaje: "La orden tree debe estar instalada en /usr/bin/tree."
+  - sonda: taller.entorno
+    nombre: nano
+    afirmar:
+      - ruta: "comando"
+        existe: false
+        mensaje: "nano debía desinstalarse."
+pistas:
+  - "Los paquetes se gestionan con `apt`, y cambiar el sistema exige `sudo`. Si apt dice «Unable to locate package», le faltan los índices."
+  - "`sudo apt update` descarga los índices de los repositorios. Después, `sudo apt install PAQUETE` instala y `sudo apt remove PAQUETE` desinstala (`-y` responde «sí» a las preguntas)."
+  - "`sudo apt update`, `sudo apt install -y tree` y `sudo apt remove -y nano`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

@@ -1,0 +1,42 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-021-dns
+ruta: prereq
+nivel: 1
+titulo: "DNS: resolución de nombres"
+resumen: "Consulta nombres con dig y getent, descubre qué servidor DNS usa el taller y añade una entrada local en /etc/hosts."
+conceptos: [P-021]
+prerequisitos: [prereq-020-ip-puertos]
+modos: [emulado, codespaces, local]
+xp: 60
+duracion_min: 20
+requisitos:
+  cpu: 1
+  ram_mb: 320
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+validacion:
+  - sonda: taller.resolucion
+    nombre: api.interno
+    afirmar:
+      - ruta: "direcciones[\"10.20.30.40\"]"
+        existe: true
+        mensaje: "api.interno debe resolverse a 10.20.30.40 (entrada en /etc/hosts)."
+  - sonda: taller.archivo
+    ruta: /home/forja/dns.txt
+    afirmar:
+      - ruta: "contenido"
+        igual: "127.0.0.11\n"
+        mensaje: "dns.txt debe contener la IP del servidor DNS que usa el taller (está en /etc/resolv.conf)."
+pistas:
+  - "`dig web.forja.test` pregunta al DNS; `getent hosts NOMBRE` resuelve como lo hacen los programas (primero /etc/hosts, después el DNS). El servidor DNS configurado está en `/etc/resolv.conf`."
+  - "Cada línea de /etc/hosts es `IP nombre`. El archivo es de root: añade la línea con `echo \"...\" | sudo tee -a /etc/hosts`."
+  - "`grep nameserver /etc/resolv.conf`, `echo 127.0.0.11 > ~/dns.txt` y `echo \"10.20.30.40 api.interno\" | sudo tee -a /etc/hosts`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

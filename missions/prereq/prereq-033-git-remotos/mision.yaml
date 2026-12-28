@@ -1,0 +1,66 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-033-git-remotos
+ruta: prereq
+nivel: 1
+titulo: "Remotos, push y pull"
+resumen: "Trae los cambios de un compañero con git pull, sube los tuyos con git push y publica una rama para abrir una pull request."
+conceptos: [P-033]
+prerequisitos: [prereq-032-git-ramas]
+modos: [emulado, codespaces, local]
+xp: 80
+duracion_min: 25
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+  repositorios:
+    - ruta: "/home/forja/blog"
+      remoto: "/home/forja/servidor/blog.git"
+      commits:
+        - mensaje: "Primer artículo"
+          archivos:
+            "index.md": |
+              # Blog del equipo
+            "articulos/hola.md": |
+              # Hola
+        - mensaje: "Corrige la portada"
+          archivos:
+            "index.md": |
+              # Blog del equipo de Forja
+          solo_remoto: true
+validacion:
+  - sonda: taller.git
+    ruta: /home/forja/servidor/blog.git
+    afirmar:
+      - ruta: "mensajes"
+        contiene: "Corrige la portada"
+        mensaje: "main en el remoto debe conservar el commit de tu compañero."
+      - ruta: "mensajes"
+        contiene: "Nuevo artículo sobre Git"
+        mensaje: "Tu commit «Nuevo artículo sobre Git» debe estar en main en el remoto: falta git push."
+      - ruta: "ramas.borrador"
+        existe: true
+        mensaje: "Publica la rama borrador en el remoto (git push -u origin borrador)."
+  - sonda: taller.git
+    ruta: /home/forja/blog
+    afirmar:
+      - ruta: "seguidos[\"articulos/git.md\"]"
+        existe: true
+        mensaje: "articulos/git.md debe estar versionado en tu copia local."
+      - ruta: "estado.limpio"
+        igual: true
+        mensaje: "No deben quedar cambios sin guardar en tu copia local."
+pistas:
+  - "Tu copia (`~/blog`) está conectada al remoto `origin` (`git remote -v`). Un compañero subió un commit: tráelo con `git pull` antes de trabajar."
+  - "Después de tu commit en main, súbelo con `git push`. Para la rama nueva: `git switch -c borrador`, un commit, y `git push -u origin borrador` (`-u` recuerda la relación con el remoto)."
+  - "`cd ~/blog`, `git pull`, `mkdir -p articulos`, `echo \"# Git\" > articulos/git.md`, `git add .`, `git commit -m \"Nuevo artículo sobre Git\"`, `git push`, `git switch -c borrador`, `echo \"idea\" > ideas.txt`, `git add ideas.txt`, `git commit -m \"Ideas para el próximo artículo\"` y `git push -u origin borrador`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

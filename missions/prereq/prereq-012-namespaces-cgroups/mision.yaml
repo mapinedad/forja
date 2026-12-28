@@ -1,0 +1,49 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-012-namespaces-cgroups
+ruta: prereq
+nivel: 2
+titulo: "Namespaces y cgroups: la base de los contenedores"
+resumen: "Comprueba el aislamiento de procesos de un contenedor y limita su memoria, CPU y número de procesos con cgroups."
+conceptos: [P-012]
+prerequisitos: [prereq-008-procesos]
+modos: [codespaces, local]
+xp: 90
+duracion_min: 25
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+imagenes:
+  - ref: "nginx:1.30-alpine"
+    digest: "sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce"
+escenario:
+  limpiar: {contenedores: [forja-limitado]}
+validacion:
+  - sonda: docker.contenedor
+    nombre: forja-limitado
+    afirmar:
+      - ruta: "State.Running"
+        igual: true
+        mensaje: "El contenedor forja-limitado debe estar en ejecución."
+      - ruta: "HostConfig.Memory"
+        igual: 67108864
+        mensaje: "Límite de memoria: 64 MiB (--memory 64m)."
+      - ruta: "HostConfig.NanoCpus"
+        igual: 500000000
+        mensaje: "Límite de CPU: medio núcleo (--cpus 0.5)."
+      - ruta: "HostConfig.PidsLimit"
+        igual: 50
+        mensaje: "Límite de procesos: 50 (--pids-limit 50)."
+      - ruta: "HostConfig.PidMode"
+        igual: ""
+        mensaje: "No compartas el espacio de procesos del anfitrión (sin --pid=host)."
+pistas:
+  - "Docker traduce sus opciones a cgroups: mira `docker run --help` y busca memory, cpus y pids-limit."
+  - "Tras crearlo, compruébalo desde dentro: `docker exec forja-limitado cat /sys/fs/cgroup/memory.max` y `docker exec forja-limitado ps`, que solo ve los procesos del contenedor."
+  - "`docker run -d --name forja-limitado --memory 64m --cpus 0.5 --pids-limit 50 nginx:1.30-alpine`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

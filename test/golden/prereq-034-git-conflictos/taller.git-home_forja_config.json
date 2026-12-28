@@ -1,0 +1,74 @@
+{
+  "bare": false,
+  "commits": [
+    {
+      "arbol": "042e1c73c0126d5ed26d399baf2f13e48c288b7c",
+      "commit": "53704149f10947ad6f92760b81693807c7757cbb",
+      "mensaje": "Documenta la configuración",
+      "padres": 1
+    },
+    {
+      "arbol": "4eca5ca8aaa4e3bb8cc53eb823bd90b01970386c",
+      "commit": "ffdad5719adb9531d0a5d194eee9014601e5e72b",
+      "mensaje": "Merge branch 'colega'",
+      "padres": 2
+    },
+    {
+      "arbol": "1599bc08ed64b92aa9a07295d4fceab0f8642f62",
+      "commit": "33e6f2db6d77ff85dcc81e5e5a4eac2771d4fef8",
+      "mensaje": "Sube el límite de conexiones",
+      "padres": 1
+    },
+    {
+      "arbol": "c202058295d8a5e9caa47dc6a36b21c435e70431",
+      "commit": "a55462dcfcef4f00c8e61883e0a5938786dc6d54",
+      "mensaje": "Cambia el puerto a HTTPS",
+      "padres": 1
+    },
+    {
+      "arbol": "b687032589e2edfa7a037e5656d4e9e108fcac06",
+      "commit": "dbed82ef254441dedbba5847161a93417018dccb",
+      "mensaje": "Configuración del servidor",
+      "padres": 0
+    }
+  ],
+  "estado": {
+    "conflictos": {},
+    "ignorados": {},
+    "limpio": true,
+    "modificados": {},
+    "preparados": {},
+    "sin_seguimiento": {}
+  },
+  "etiquetas": {},
+  "mensajes": [
+    "Documenta la configuración",
+    "Merge branch 'colega'",
+    "Sube el límite de conexiones",
+    "Cambia el puerto a HTTPS",
+    "Configuración del servidor"
+  ],
+  "num_commits": 5,
+  "operacion": "",
+  "rama": "main",
+  "ramas": {
+    "colega": {
+      "arbol": "c202058295d8a5e9caa47dc6a36b21c435e70431",
+      "commit": "a55462dcfcef4f00c8e61883e0a5938786dc6d54"
+    },
+    "docs": {
+      "arbol": "042e1c73c0126d5ed26d399baf2f13e48c288b7c",
+      "commit": "53704149f10947ad6f92760b81693807c7757cbb"
+    },
+    "main": {
+      "arbol": "042e1c73c0126d5ed26d399baf2f13e48c288b7c",
+      "commit": "53704149f10947ad6f92760b81693807c7757cbb"
+    }
+  },
+  "remotas": {},
+  "remotos": {},
+  "seguidos": {
+    "docs/README.md": "79db9303f1e2b8b5b4b538f472b0fcca0f99bf26",
+    "servidor.conf": "d1c44179242729b8f57ad181063ef37657ea297d"
+  }
+}

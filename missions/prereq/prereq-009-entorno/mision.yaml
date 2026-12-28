@@ -1,0 +1,45 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-009-entorno
+ruta: prereq
+nivel: 1
+titulo: "Variables de entorno y PATH"
+resumen: "Crea tu propia orden en ~/bin, haz que el shell la encuentre por el PATH y define una variable de entorno que persista entre sesiones."
+conceptos: [P-009]
+prerequisitos: [prereq-005-pipes]
+modos: [emulado, codespaces, local]
+xp: 70
+duracion_min: 20
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+validacion:
+  - sonda: taller.entorno
+    nombre: saludo
+    afirmar:
+      - ruta: "comando"
+        igual: "/home/forja/bin/saludo"
+        mensaje: "En una terminal nueva, la orden «saludo» debe resolverse a /home/forja/bin/saludo."
+      - ruta: "variables.NOMBRE"
+        igual: "Forja"
+        mensaje: "En una terminal nueva, la variable de entorno NOMBRE debe valer Forja."
+  - sonda: taller.archivo
+    ruta: /home/forja/bin/saludo
+    afirmar:
+      - ruta: "modo"
+        coincide: "^7"
+        mensaje: "~/bin/saludo debe ser ejecutable por su propietario."
+pistas:
+  - "Crea la carpeta `~/bin` y dentro un archivo `saludo` que empiece por `#!/bin/bash`. Hazlo ejecutable con `chmod u+x`."
+  - "En Debian, `~/.profile` añade `~/bin` al PATH si existe, pero solo al iniciar sesión. Una variable vive en tu sesión; para que esté en todas, añade `export NOMBRE=Forja` a `~/.bashrc`."
+  - "`mkdir -p ~/bin`, `printf '#!/bin/bash\\necho \"Hola, $NOMBRE\"\\n' > ~/bin/saludo`, `chmod u+x ~/bin/saludo` y `echo 'export NOMBRE=Forja' >> ~/.bashrc`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

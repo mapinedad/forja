@@ -1,0 +1,60 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-007-usuarios
+ruta: prereq
+nivel: 1
+titulo: "Usuarios, grupos y sudo"
+resumen: "Crea un grupo de desarrollo y una cuenta para una nueva compañera con su carpeta personal y bash, y añade ambos usuarios al grupo."
+conceptos: [P-007]
+prerequisitos: [prereq-006-permisos]
+modos: [emulado, codespaces, local]
+xp: 70
+duracion_min: 20
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+validacion:
+  - sonda: taller.usuario
+    nombre: ana
+    afirmar:
+      - ruta: "home"
+        igual: "/home/ana"
+        mensaje: "La carpeta personal de ana debe ser /home/ana."
+      - ruta: "shell"
+        igual: "/bin/bash"
+        mensaje: "El shell de ana debe ser /bin/bash (el de useradd por defecto en Debian es /bin/sh)."
+      - ruta: "grupos.desarrollo"
+        existe: true
+        mensaje: "ana debe pertenecer al grupo desarrollo."
+  - sonda: taller.grupo
+    nombre: desarrollo
+    afirmar:
+      - ruta: "miembros.forja"
+        existe: true
+        mensaje: "forja también debe pertenecer al grupo desarrollo."
+      - ruta: "miembros.ana"
+        existe: true
+        mensaje: "ana debe figurar como miembro de desarrollo."
+  - sonda: taller.archivo
+    ruta: /home/ana
+    afirmar:
+      - ruta: "tipo"
+        igual: "directorio"
+        mensaje: "Debe existir la carpeta personal /home/ana (useradd -m la crea)."
+      - ruta: "propietario"
+        igual: "ana"
+        mensaje: "/home/ana debe pertenecer a ana."
+pistas:
+  - "Las órdenes son `groupadd`, `useradd` y `usermod`, y todas necesitan `sudo`. Mira `useradd --help`: hay opciones para crear la carpeta personal, elegir el shell y los grupos."
+  - "`useradd -m` crea la carpeta personal, `-s /bin/bash` fija el shell y `-G desarrollo` añade grupos. Para añadir un usuario existente a un grupo: `usermod -aG GRUPO USUARIO` (sin `-a` lo sacarías de los demás)."
+  - "`sudo groupadd desarrollo`, `sudo useradd -m -s /bin/bash -G desarrollo ana` y `sudo usermod -aG desarrollo forja`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

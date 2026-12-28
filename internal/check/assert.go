@@ -20,6 +20,7 @@ type Afirmacion struct {
 	MayorIgual *float64 `yaml:"mayor_igual,omitempty" json:"mayor_igual,omitempty"`
 	MenorIgual *float64 `yaml:"menor_igual,omitempty" json:"menor_igual,omitempty"`
 	Contiene   any      `yaml:"contiene,omitempty" json:"contiene,omitempty"`
+	NoContiene any      `yaml:"no_contiene,omitempty" json:"no_contiene,omitempty"`
 	Cuenta     *int     `yaml:"cuenta,omitempty" json:"cuenta,omitempty"`
 	// Mensaje se muestra al jugador cuando la aserción falla.
 	Mensaje string `yaml:"mensaje,omitempty" json:"mensaje,omitempty"`
@@ -64,6 +65,9 @@ func Compile(a Afirmacion) (*Compilada, error) {
 	if a.Contiene != nil {
 		ops = append(ops, "contiene")
 	}
+	if a.NoContiene != nil {
+		ops = append(ops, "no_contiene")
+	}
 	if a.Cuenta != nil {
 		ops = append(ops, "cuenta")
 	}
@@ -81,7 +85,7 @@ func Compile(a Afirmacion) (*Compilada, error) {
 		}
 		c.re = re
 	}
-	for _, v := range []any{a.Igual, a.Distinto, a.Contiene} {
+	for _, v := range []any{a.Igual, a.Distinto, a.Contiene, a.NoContiene} {
 		if v != nil && !isScalar(v) {
 			return nil, fmt.Errorf("afirmación sobre %q: solo se comparan escalares (texto, número, booleano)", a.Ruta)
 		}
@@ -117,6 +121,15 @@ func (c *Compilada) Eval(doc any) Resultado {
 		r.Esperado = fmt.Sprint(*c.A.Cuenta)
 		r.Obtenido = fmt.Sprint(len(vals))
 		r.OK = len(vals) == *c.A.Cuenta
+	case "no_contiene":
+		// Si el valor no existe, tampoco contiene nada: la afirmación se cumple.
+		r.Esperado = fmt.Sprint(c.A.NoContiene)
+		r.OK = true
+		for _, v := range vals {
+			if c.contiene(v, c.A.NoContiene) {
+				r.OK = false
+			}
+		}
 	default:
 		r.Esperado = fmt.Sprint(c.expected())
 		r.OK = len(vals) > 0
@@ -164,18 +177,26 @@ func (c *Compilada) one(v any) bool {
 		f, ok := toFloat(v)
 		return ok && f <= *c.A.MenorIgual
 	case "contiene":
-		switch x := v.(type) {
-		case string:
-			s, ok := c.A.Contiene.(string)
-			return ok && strings.Contains(x, s)
-		case []any:
-			for _, e := range x {
-				if scalarEqual(e, c.A.Contiene) {
-					return true
-				}
+		return c.contiene(v, c.A.Contiene)
+	}
+	return false
+}
+
+func (c *Compilada) contiene(v, buscado any) bool {
+	switch x := v.(type) {
+	case string:
+		s, ok := buscado.(string)
+		return ok && strings.Contains(x, s)
+	case []any:
+		for _, e := range x {
+			if scalarEqual(e, buscado) {
+				return true
 			}
 		}
-		return false
+	case map[string]any:
+		s, ok := buscado.(string)
+		_, esta := x[s]
+		return ok && esta
 	}
 	return false
 }

@@ -23,7 +23,7 @@ Arquitectura, modelo de amenazas, matriz de cobertura (194 conceptos, 113 compet
    - `limits`: buffers circulares, presupuestos y timeouts.
    - Puerto a Go de `tools/matriz.py` (`cmd/forja-matriz`).
 3. **Emulador mínimo** (documentado en `docs/EMULADOR.md`):
-   - `shellparse` y FS virtual con un editor simple de archivos.
+   - Tokenizador de shell y FS virtual con un editor simple de archivos (sustituidos en la fase 2a por el intérprete `internal/emu/shell`).
    - Docker: `run` (`-d`, `--name`, `-p`, `-e`), `ps [-a]`, `start`, `stop`, `rm [-f]`, `logs`, `inspect`.
    - kubectl: `create deployment`, `apply -f` (Namespace/Deployment), `get` (`deploy`/`rs`/`pods`, `-n`, `-o json|yaml|wide`), `scale`, `delete`, `rollout status`, `describe deployment` (simplificado).
    - Reloj discreto para simular el controlador Deployment → ReplicaSet → Pods.
@@ -63,9 +63,9 @@ Arquitectura, modelo de amenazas, matriz de cobertura (194 conceptos, 113 compet
 - [x] **macOS y Windows/WSL2:** build y pruebas unitarias del CLI en runners de esos sistemas. Las pruebas reales con Docker y kind **no** se automatizan allí: los runners alojados no lo permiten de forma fiable. Se documenta una lista de verificación manual. **Limitación declarada.**
 
 ## Fase 2: Prerrequisitos + sistemas de juego
-- Ruta **Prerrequisitos** (P-001…P-042, 29 conceptos) y el jefe N0 (X-001).
-- Emulador de shell ampliado, git emulado y validador de YAML/JSON.
-- Juego: árbol de habilidades (generado desde la matriz), insignias, repaso espaciado (SM-2) y prueba de ubicación v1.
+Se entrega en dos partes, cada una con su aprobación (decisión del 2026-12-26):
+- **2a:** ruta **Prerrequisitos** (P-001…P-042, 29 conceptos); emulador de shell ampliado, git emulado, jq y validación de YAML/JSON; taller real (contenedor propio) con sus sondas.
+- **2b:** jefe N0 (X-001); árbol de habilidades (generado desde la matriz), insignias, repaso espaciado (SM-2) y prueba de ubicación v1.
 
 ## Fase 3: Docker y Compose
 - D-001…D-023 y C-001…C-003.

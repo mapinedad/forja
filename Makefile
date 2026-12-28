@@ -1,5 +1,7 @@
 # Forja — tareas de desarrollo. Requiere Go (versión en go.mod) y Node LTS.
-GOFLAGS_WASM := -trimpath -ldflags="-s -w"
+# Sin inlining (-l): el WASM ocupa un 12 % menos (2522 → 2215 KB gzip, medido el 2026-12-27);
+# el emulador no es sensible a esa pérdida de velocidad. Decisión D16 en docs/ESTADO.md.
+GOFLAGS_WASM := -trimpath -gcflags=all=-l -ldflags="-s -w"
 GOROOT := $(shell go env GOROOT)
 FUZZTIME ?= 30s
 
@@ -17,7 +19,9 @@ wasm:
 	go run ./cmd/forja-catalogo > web/gen/misiones.json
 
 web: wasm
-	cd web && npm ci --no-audit --no-fund && npm run typecheck && npm run build
+	cd web && npm ci --no-audit --no-fund
+	bash scripts/licencias-terceros.sh > web/gen/LICENCIAS-TERCEROS.txt
+	cd web && npm run typecheck && npm run build
 	rm -rf cmd/forja/webdist/* && cp -r web/dist/. cmd/forja/webdist/ && git checkout -- cmd/forja/webdist/LEEME.txt 2>/dev/null || true
 
 vet:
@@ -33,7 +37,7 @@ test-race:
 	go test -race -short ./...
 
 fuzz:
-	go test -run='^$$' -fuzz=FuzzSplit -fuzztime=$(FUZZTIME) ./internal/emu/shellparse
+	go test -run='^$$' -fuzz=FuzzShell -fuzztime=$(FUZZTIME) ./internal/emu/shell
 	go test -run='^$$' -fuzz=FuzzParsePath -fuzztime=$(FUZZTIME) ./internal/check
 	go test -run='^$$' -fuzz=FuzzEval -fuzztime=$(FUZZTIME) ./internal/check
 	go test -run='^$$' -fuzz=FuzzParse -fuzztime=$(FUZZTIME) ./internal/mission
@@ -42,6 +46,7 @@ fuzz:
 	go test -run='^$$' -fuzz=FuzzServidor -fuzztime=$(FUZZTIME) ./internal/server
 	go test -run='^$$' -fuzz=FuzzRingBuffer -fuzztime=$(FUZZTIME) ./internal/limits
 	go test -run='^$$' -fuzz=FuzzValidar -fuzztime=$(FUZZTIME) ./internal/yamlseguro
+	go test -run='^$$' -fuzz=FuzzJq -fuzztime=$(FUZZTIME) ./internal/emu/jq
 
 matriz:
 	go run ./cmd/forja-matriz
@@ -58,7 +63,8 @@ e2e:
 test-real: build
 	bash test/real/misiones.sh test/golden-capturado
 	bash test/real/seguridad.sh
-	FORJA_GOLDEN_DIR=$(CURDIR)/test/golden-capturado go test ./internal/golden/ -run TestEmuladorIgualQueReal -v
+	bash test/real/docker-comandos.sh test/golden-capturado
+	FORJA_GOLDEN_DIR=$(CURDIR)/test/golden-capturado go test ./internal/golden/ -run 'TestEmuladorIgualQueReal|TestDockerComandosIgualQueReal' -v
 
 licencias:
 	cd web && npm run licencias

@@ -1,0 +1,22 @@
+{
+  "contenido": "nombre: tienda\nversion: 2\nactivo: true\npuertos:\n  - 80\n  - 443\nbase_de_datos:\n  host: db.forja.test\n  usuario: admin\n",
+  "datos": {
+    "activo": true,
+    "base_de_datos": {
+      "host": "db.forja.test",
+      "usuario": "admin"
+    },
+    "nombre": "tienda",
+    "puertos": [
+      80,
+      443
+    ],
+    "version": 2
+  },
+  "grupo": "forja",
+  "lineas": 9,
+  "modo": "644",
+  "propietario": "forja",
+  "tamano": 117,
+  "tipo": "archivo"
+}

@@ -1,0 +1,45 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-024-nat
+ruta: prereq
+nivel: 2
+titulo: "Interfaces, puentes y rutas"
+resumen: "Crea un puente de red con su dirección IP y una ruta estática: las piezas con las que Docker y Kubernetes conectan contenedores."
+conceptos: [P-024]
+prerequisitos: [prereq-023-tcp-udp]
+modos: [codespaces, local]
+xp: 90
+duracion_min: 25
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+  capacidades: [NET_ADMIN]
+imagenes: []
+escenario:
+  limpiar: {}
+validacion:
+  - sonda: taller.red
+    afirmar:
+      - ruta: "interfaces[\"br-forja\"].tipo"
+        igual: "bridge"
+        mensaje: "Debe existir una interfaz br-forja de tipo bridge."
+      - ruta: "interfaces[\"br-forja\"].activa"
+        igual: true
+        mensaje: "br-forja debe estar levantada (ip link set br-forja up)."
+      - ruta: "interfaces[\"br-forja\"].direcciones[\"10.99.0.1/24\"]"
+        existe: true
+        mensaje: "br-forja debe tener la dirección 10.99.0.1/24."
+      - ruta: "rutas[\"10.98.0.0/24\"].dev"
+        igual: "br-forja"
+        mensaje: "Debe haber una ruta a 10.98.0.0/24 por br-forja."
+pistas:
+  - "Con `ip` se gestiona todo: `ip link` (interfaces), `ip addr` (direcciones) e `ip route` (rutas). Necesitas sudo."
+  - "`ip link add NOMBRE type bridge` crea el puente, `ip link set NOMBRE up` lo levanta, `ip addr add IP/MÁSCARA dev NOMBRE` le da dirección e `ip route add RED dev NOMBRE` añade la ruta."
+  - "`sudo ip link add br-forja type bridge`, `sudo ip link set br-forja up`, `sudo ip addr add 10.99.0.1/24 dev br-forja` y `sudo ip route add 10.98.0.0/24 dev br-forja`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

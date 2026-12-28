@@ -1,0 +1,9 @@
+{
+  "contenido": "2026-12-01 08:07:30 ERROR conexión rechazada por db:5432\n2026-12-01 08:13:02 ERROR tiempo de espera agotado\n",
+  "grupo": "forja",
+  "lineas": 2,
+  "modo": "644",
+  "propietario": "forja",
+  "tamano": 109,
+  "tipo": "archivo"
+}

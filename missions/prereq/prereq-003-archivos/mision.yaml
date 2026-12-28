@@ -1,0 +1,83 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-003-archivos
+ruta: prereq
+nivel: 0
+titulo: "Ordena tus descargas"
+resumen: "Crea carpetas, copia, mueve y borra archivos y directorios para ordenar una carpeta de descargas."
+conceptos: [P-003]
+prerequisitos: [prereq-002-navegar]
+modos: [emulado, codespaces, local]
+xp: 50
+duracion_min: 15
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+  archivos:
+    - ruta: /home/forja/descargas/informe-final.txt
+      contenido: |
+        Informe anual
+        Ventas: 1200
+    - ruta: /home/forja/descargas/foto.jpg
+      contenido: |
+        JPEG simulado
+    - ruta: /home/forja/descargas/borrador-1.txt
+      contenido: |
+        primer intento
+    - ruta: /home/forja/descargas/borrador-2.txt
+      contenido: |
+        segundo intento
+    - ruta: /home/forja/descargas/tmp/cache-1.tmp
+      contenido: |
+        x
+    - ruta: /home/forja/descargas/tmp/cache-2.tmp
+      contenido: |
+        y
+validacion:
+  - sonda: taller.archivo
+    ruta: /home/forja/trabajo/informes/informe-final.txt
+    afirmar:
+      - ruta: "contenido"
+        igual: "Informe anual\nVentas: 1200\n"
+        mensaje: "Falta la copia del informe en ~/trabajo/informes (con el mismo contenido)."
+  - sonda: taller.archivo
+    ruta: /home/forja/trabajo/imagenes/foto.jpg
+    afirmar:
+      - ruta: "tipo"
+        igual: "archivo"
+        mensaje: "foto.jpg debe estar en ~/trabajo/imagenes."
+  - sonda: taller.archivo
+    ruta: /home/forja/descargas
+    afirmar:
+      - ruta: "entradas[\"informe-final.txt\"]"
+        existe: true
+        mensaje: "El informe original debe seguir en ~/descargas: había que COPIARLO, no moverlo."
+      - ruta: "entradas[\"foto.jpg\"]"
+        existe: false
+        mensaje: "foto.jpg debía MOVERSE: no puede quedar en ~/descargas."
+      - ruta: "entradas[\"borrador-1.txt\"]"
+        existe: false
+        mensaje: "Borra los borradores."
+      - ruta: "entradas[\"borrador-2.txt\"]"
+        existe: false
+        mensaje: "Borra los borradores."
+      - ruta: "entradas.tmp"
+        existe: false
+        mensaje: "Borra la carpeta tmp con todo su contenido."
+      - ruta: "num_entradas"
+        igual: 1
+        mensaje: "En ~/descargas solo debe quedar informe-final.txt."
+pistas:
+  - "Necesitas `mkdir -p` para crear carpetas (con sus padres), `cp` para copiar, `mv` para mover y `rm` para borrar."
+  - "Para borrar una carpeta con todo dentro usa `rm -r`. Los dos borradores se pueden borrar a la vez con un comodín: `rm descargas/borrador-*.txt`."
+  - "`mkdir -p ~/trabajo/informes ~/trabajo/imagenes`, `cp ~/descargas/informe-final.txt ~/trabajo/informes/`, `mv ~/descargas/foto.jpg ~/trabajo/imagenes/`, `rm ~/descargas/borrador-*.txt` y `rm -r ~/descargas/tmp`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

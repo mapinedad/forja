@@ -61,7 +61,7 @@ flowchart LR
 | `internal/mission` | Carga **estricta** de YAML (campos desconocidos = error), validación contra `mission.schema.json` y límites de tamaño (misión ≤ 64 KiB, Markdown ≤ 64 KiB, manifiesto ≤ 32 KiB) | ambos |
 | `internal/check` | Motor de **aserciones declarativas** sobre JSON: rutas tipo `a.b["k"][0]`, `[*]`, operadores `existe · igual · distinto · coincide (RE2) · mayor_igual · menor_igual · contiene · cuenta`. Sin `eval` ni plantillas. RE2 tiene tiempo lineal, así que no hay ReDoS | ambos |
 | `internal/state` | Modelos normalizados: contenedores, imágenes, redes, volúmenes, objetos K8s, estado de OpenTofu, inventario Ansible | ambos |
-| `internal/emu/*` | Emuladores: `shellparse` (tokenizador POSIX acotado), `fs` virtual, `docker`, `kube` (API server en memoria + controladores simulados con reloj discreto), `git`, `tofu` (HCL con `hashicorp/hcl/v2`, proveedores `local`/`random`/`null` simulados), `ansible` (solo nivel 1) | WASM y pruebas nativas |
+| `internal/emu/*` | Emuladores: `shell` (intérprete de bash acotado sobre `mvdan.cc/sh/v3/syntax`; desde la fase 2a), `vfs` (sistema de archivos con permisos), `jq`, `docker`, `kube` (API server en memoria + controladores simulados con reloj discreto), `git`, `tofu` (HCL con `hashicorp/hcl/v2`, proveedores `local`/`random`/`null` simulados), `ansible` (solo nivel 1) | WASM y pruebas nativas |
 | `internal/probe` | Sondas reales: una lista cerrada en el código. La misión solo elige la sonda por nombre y pasa parámetros validados (nombres DNS-1123, namespaces con prefijo `forja-`) | nativo |
 | `internal/scenario` | Preparar, reiniciar y limpiar escenarios reales a partir de datos declarativos (manifiestos validados por política, §4.5) | nativo |
 | `internal/cluster` | Driver de kind (y k3d más adelante): crea el clúster `forja` con `--kubeconfig` propio en `$XDG_STATE_HOME/forja/kubeconfig`, nunca toca `~/.kube/config`, y verifica la identidad del clúster antes de cada operación | nativo |
@@ -228,7 +228,7 @@ forja/
 ├── internal/
 │   ├── mission/  check/  state/  probe/  scenario/  cluster/
 │   ├── server/  progress/  limits/
-│   └── emu/ shellparse/ fs/ docker/ kube/ git/ tofu/ ansible/
+│   └── emu/ shell/ vfs/ jq/ docker/ kube/ git/ tofu/ ansible/
 ├── missions/
 │   ├── schema/mission.schema.json
 │   ├── policy/                    # lista de imágenes permitidas y reglas de manifiestos

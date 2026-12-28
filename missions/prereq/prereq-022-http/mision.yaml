@@ -1,0 +1,55 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-022-http
+ruta: prereq
+nivel: 1
+titulo: "HTTP con curl"
+resumen: "Habla con un servidor web usando curl: descarga un JSON, obtén el código de estado de una ruta inexistente y lee una cabecera."
+conceptos: [P-022]
+prerequisitos: [prereq-020-ip-puertos]
+modos: [emulado, codespaces, local]
+xp: 60
+duracion_min: 20
+requisitos:
+  cpu: 1
+  ram_mb: 320
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes:
+  - ref: "nginx:1.30-alpine"
+    digest: "sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce"
+escenario:
+  limpiar: {}
+  servicios: [web]
+validacion:
+  - sonda: taller.archivo
+    ruta: /home/forja/estado.json
+    formato: json
+    afirmar:
+      - ruta: "error_formato"
+        existe: false
+        mensaje: "estado.json debe ser el JSON tal cual lo devuelve el servidor."
+      - ruta: "datos.estado"
+        igual: "ok"
+        mensaje: "estado.json debe contener la respuesta de http://web.forja.test/api/estado.json."
+  - sonda: taller.archivo
+    ruta: /home/forja/codigo.txt
+    afirmar:
+      - ruta: "contenido"
+        coincide: "^404\\n?$"
+        mensaje: "codigo.txt debe contener solo el código de estado HTTP de http://web.forja.test/no-existe."
+  - sonda: taller.archivo
+    ruta: /home/forja/tipo.txt
+    afirmar:
+      - ruta: "contenido"
+        coincide: "(?i)^content-type: text/html\\r?\\n?$"
+        mensaje: "tipo.txt debe contener solo la cabecera Content-Type de la portada (http://web.forja.test/)."
+pistas:
+  - "`curl URL` muestra el cuerpo de la respuesta. `-s` quita la barra de progreso y `-o ARCHIVO` guarda el cuerpo en un archivo."
+  - "`-w '%{http_code}'` imprime el código de estado al final; con `-o /dev/null` descartas el cuerpo. `-I` pide solo las cabeceras (método HEAD); fíltralas con `grep -i`."
+  - "`curl -s -o ~/estado.json http://web.forja.test/api/estado.json`, `curl -s -o /dev/null -w '%{http_code}' http://web.forja.test/no-existe > ~/codigo.txt` y `curl -sI http://web.forja.test/ | grep -i '^content-type' > ~/tipo.txt`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

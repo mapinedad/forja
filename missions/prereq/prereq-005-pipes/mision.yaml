@@ -1,0 +1,53 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-005-pipes
+ruta: prereq
+nivel: 0
+titulo: "Filtra un registro con tuberías"
+resumen: "Combina grep, wc y redirecciones para extraer los errores de un archivo de registro y contar los avisos."
+conceptos: [P-005]
+prerequisitos: [prereq-004-editar]
+modos: [emulado, codespaces, local]
+xp: 60
+duracion_min: 15
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+  archivos:
+    - ruta: /home/forja/logs/app.log
+      contenido: |
+        2026-12-01 08:00:01 INFO  servicio iniciado
+        2026-12-01 08:05:12 WARN  memoria al 80%
+        2026-12-01 08:07:30 ERROR conexión rechazada por db:5432
+        2026-12-01 08:10:00 INFO  petición completada sin error
+        2026-12-01 08:12:44 WARN  reintento 1 de 3
+        2026-12-01 08:13:02 ERROR tiempo de espera agotado
+        2026-12-01 08:20:00 INFO  copia de seguridad terminada
+        2026-12-01 08:21:15 WARN  disco al 85%
+validacion:
+  - sonda: taller.archivo
+    ruta: /home/forja/errores.txt
+    afirmar:
+      - ruta: "contenido"
+        igual: "2026-12-01 08:07:30 ERROR conexión rechazada por db:5432\n2026-12-01 08:13:02 ERROR tiempo de espera agotado\n"
+        mensaje: "errores.txt debe contener solo las líneas de nivel ERROR, completas y en su orden original."
+  - sonda: taller.archivo
+    ruta: /home/forja/avisos.txt
+    afirmar:
+      - ruta: "contenido"
+        igual: "3\n"
+        mensaje: "avisos.txt debe contener solo el número de líneas WARN."
+pistas:
+  - "`grep PATRÓN archivo` muestra las líneas que contienen el patrón. Fíjate en mayúsculas y minúsculas."
+  - "Para contar líneas: `grep -c PATRÓN archivo`, o encadena con una tubería: `grep PATRÓN archivo | wc -l`. Guarda cada resultado con `>`."
+  - "`grep ERROR logs/app.log > errores.txt` y `grep -c WARN logs/app.log > avisos.txt`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

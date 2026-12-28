@@ -1,0 +1,81 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-035-gitignore
+ruta: prereq
+nivel: 1
+titulo: ".gitignore y secretos fuera del repositorio"
+resumen: "Haz que Git ignore secretos, registros y dependencias, y saca del repositorio un archivo de secretos que se versionó por error sin borrarlo de tu disco."
+conceptos: [P-035]
+prerequisitos: [prereq-030-git-commit]
+modos: [emulado, codespaces, local]
+xp: 70
+duracion_min: 20
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+  repositorios:
+    - ruta: "/home/forja/api"
+      commits:
+        - mensaje: "API inicial"
+          archivos:
+            "servidor.js": |
+              console.log("api");
+            "config/app.json": |
+              {"puerto": 3000}
+            "config/secretos.env": |
+              DB_PASSWORD=solo-local
+  archivos:
+    - ruta: /home/forja/api/.env
+      contenido: |
+        API_KEY=clave-de-prueba
+    - ruta: /home/forja/api/app.log
+      contenido: |
+        arranque
+    - ruta: /home/forja/api/node_modules/lib.js
+      contenido: |
+        module.exports = 1;
+validacion:
+  - sonda: taller.git
+    ruta: /home/forja/api
+    afirmar:
+      - ruta: "seguidos[\".gitignore\"]"
+        existe: true
+        mensaje: "Versiona el archivo .gitignore."
+      - ruta: "seguidos[\"config/secretos.env\"]"
+        existe: false
+        mensaje: "config/secretos.env sigue en el repositorio: sácalo con git rm --cached y haz commit."
+      - ruta: "estado.ignorados[\".env\"]"
+        existe: true
+        mensaje: ".env debe quedar ignorado."
+      - ruta: "estado.ignorados[\"app.log\"]"
+        existe: true
+        mensaje: "Los archivos .log deben quedar ignorados."
+      - ruta: "estado.ignorados[\"node_modules/lib.js\"]"
+        existe: true
+        mensaje: "La carpeta node_modules/ debe quedar ignorada."
+      - ruta: "estado.ignorados[\"config/secretos.env\"]"
+        existe: true
+        mensaje: "config/secretos.env debe quedar ignorado para que no vuelva a entrar."
+      - ruta: "estado.limpio"
+        igual: true
+        mensaje: "No deben quedar cambios sin guardar ni archivos sin seguimiento."
+  - sonda: taller.archivo
+    ruta: /home/forja/api/config/secretos.env
+    afirmar:
+      - ruta: "contenido"
+        igual: "DB_PASSWORD=solo-local\n"
+        mensaje: "No borres config/secretos.env de tu disco: solo debe salir del repositorio."
+pistas:
+  - "Crea `~/api/.gitignore` con un patrón por línea: un nombre (`.env`), un comodín (`*.log`) o una carpeta con barra final (`node_modules/`)."
+  - "Un archivo que ya está versionado no se ignora aunque lo añadas a .gitignore: hay que sacarlo del índice con `git rm --cached ARCHIVO` (el archivo se queda en tu disco)."
+  - "Escribe `.env`, `*.log`, `node_modules/` y `config/secretos.env` en `.gitignore`; después `git rm --cached config/secretos.env`, `git add .gitignore` y `git commit -m \"Ignora secretos y archivos generados\"`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

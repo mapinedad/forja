@@ -1,0 +1,11 @@
+{
+  "tcp": {
+    "8000": {
+      "alcance": "todas"
+    },
+    "9000": {
+      "alcance": "local"
+    }
+  },
+  "udp": {}
+}

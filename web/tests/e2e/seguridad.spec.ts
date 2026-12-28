@@ -27,9 +27,16 @@ test("accesibilidad: sin violaciones graves ni críticas (axe-core)", async ({ p
   expect(graves.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
 });
 
-test("el emulador rechaza tuberías, variables y redirecciones", async ({ page }) => {
+test("la terminal emulada nunca toca el sistema real (T1)", async ({ page }) => {
   await page.goto("/?sin-sw");
   await esperarListo(page);
-  await escribir(page, "cat /etc/passwd | grep root");
-  await expect(page.locator(".xterm-rows")).toContainText("no soportado por el emulador");
+  // /etc/passwd es el del taller emulado, no el de la máquina del jugador.
+  await escribir(page, "cat /etc/passwd | grep -c forja:x:1000");
+  await expect(page.locator(".xterm-rows")).toContainText("1");
+  // No hay forma de lanzar programas que no estén emulados.
+  await escribir(page, "python3 -c 'print(1)'");
+  await expect(page.locator(".xterm-rows")).toContainText("python3: command not found");
+  // Orden a medio escribir: prompt secundario y Ctrl+C la descarta.
+  await escribir(page, "echo 'sin cerrar");
+  await expect(page.locator(".xterm-rows")).toContainText("> ");
 });

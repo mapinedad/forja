@@ -38,6 +38,7 @@ Uso:
   forja list                   lista las misiones
   forja show ID                muestra el reto
   forja start ID               prepara el escenario (crea el clúster kind "forja" si hace falta)
+  forja shell                  abre una terminal en el taller (misiones de prerrequisitos)
   forja env                    imprime export KUBECONFIG=...; úsalo así: eval "$(forja env)"
   forja check [ID]             valida el ESTADO de la misión activa
   forja hint [ID]              siguiente pista graduada
@@ -115,6 +116,8 @@ func run(ctx context.Context, args []string, out, errw io.Writer, in io.Reader) 
 		return a.exportar(rest)
 	case "import":
 		return a.importar(rest)
+	case "shell":
+		return a.shell(ctx)
 	case "captura":
 		return a.captura(ctx, rest) // solo CI/desarrollo: guarda lo que observan las sondas (golden)
 	}
@@ -483,11 +486,11 @@ func (a *app) captura(ctx context.Context, rest []string) int {
 	for _, v := range m.Validacion {
 		doc, err := p.Probe(ctx, probe.FromValidacion(v))
 		if err != nil || doc == nil {
-			fmt.Fprintf(a.err, "captura %s %s: %v (existe=%v)\n", v.Sonda, v.Nombre, err, doc != nil)
+			fmt.Fprintf(a.err, "captura %s %s: %v (existe=%v)\n", v.Sonda, v.Clave(), err, doc != nil)
 			return 1
 		}
 		b, _ := json.MarshalIndent(doc, "", "  ")
-		f := filepath.Join(rest[1], v.Sonda+"-"+v.Nombre+".json")
+		f := filepath.Join(rest[1], v.Sonda+"-"+v.Clave()+".json")
 		if err := os.WriteFile(f, append(b, '\n'), 0o644); err != nil {
 			fmt.Fprintln(a.err, err)
 			return 1
@@ -495,4 +498,15 @@ func (a *app) captura(ctx context.Context, rest []string) int {
 		fmt.Fprintln(a.out, "capturado", f)
 	}
 	return 0
+}
+
+// shell abre una terminal en el taller. Sin terminal interactiva (CI), ejecuta el script de stdin.
+func (a *app) shell(ctx context.Context) int {
+	fi, err := os.Stdin.Stat()
+	interactivo := err == nil && fi.Mode()&os.ModeCharDevice != 0
+	code, err := a.env.Shell(ctx, interactivo)
+	if err != nil {
+		fmt.Fprintln(a.err, "error:", err)
+	}
+	return code
 }

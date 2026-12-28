@@ -336,12 +336,22 @@ async function arrancar() {
     $("#btn-iniciar").addEventListener("click", () => void iniciarReal());
   } else {
     const consola = new Consola($("#terminal"), async (l) => {
-      const r = await estado.motor!.llamar<{ out: string; code: number; limpiar?: boolean; editar?: string }>("exec", { linea: l });
+      const r = await estado.motor!.llamar<{
+        out: string;
+        code: number;
+        limpiar?: boolean;
+        editar?: string;
+        cwd?: string;
+        usuario?: string;
+        continuar?: boolean;
+      }>("exec", { linea: l });
+      consola.ponerPrompt(r.usuario, r.cwd, !!r.continuar);
       if (r.limpiar) consola.limpiar();
       if (r.out) consola.escribir(r.out);
       if (r.editar) abrirEditor(r.editar);
       if (l.trim().startsWith("forja check") || l.trim().startsWith("forja hint")) void refrescarProgreso();
     });
+    consola.onCancelar = () => void estado.motor!.llamar("exec", { linea: "", cancelar: true });
     estado.consola = consola;
     consola.escribir(`\x1b[2m${t("cargandoMotor")}\x1b[0m\r\n`);
     const m = new MotorEmulado();

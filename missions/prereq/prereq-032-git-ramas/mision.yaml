@@ -1,0 +1,67 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-032-git-ramas
+ruta: prereq
+nivel: 1
+titulo: "Ramas y fusiones"
+resumen: "Desarrolla una función en una rama aparte, fusiónala en main y borra la rama cuando ya no haga falta."
+conceptos: [P-032]
+prerequisitos: [prereq-031-git-log]
+modos: [emulado, codespaces, local]
+xp: 70
+duracion_min: 20
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+  repositorios:
+    - ruta: "/home/forja/tienda"
+      commits:
+        - mensaje: "Catálogo inicial"
+          archivos:
+            "catalogo.txt": |
+              camiseta 15
+              taza 8
+        - mensaje: "Añade precios de envío"
+          archivos:
+            "envio.txt": |
+              nacional 4
+              internacional 12
+validacion:
+  - sonda: taller.git
+    ruta: /home/forja/tienda
+    afirmar:
+      - ruta: "rama"
+        igual: "main"
+        mensaje: "Termina en la rama main."
+      - ruta: "seguidos[\"descuentos.txt\"]"
+        existe: true
+        mensaje: "main debe incluir descuentos.txt: falta fusionar la rama."
+      - ruta: "mensajes"
+        contiene: "Añade los descuentos"
+        mensaje: "En el historial de main debe estar el commit «Añade los descuentos»."
+      - ruta: "ramas.descuentos"
+        existe: false
+        mensaje: "Borra la rama descuentos una vez fusionada."
+      - ruta: "estado.limpio"
+        igual: true
+        mensaje: "No deben quedar cambios sin guardar."
+  - sonda: taller.archivo
+    ruta: /home/forja/tienda/descuentos.txt
+    afirmar:
+      - ruta: "contenido"
+        igual: "NAVIDAD: 10%\n"
+        mensaje: "descuentos.txt debe contener la línea «NAVIDAD: 10%»."
+pistas:
+  - "Crea la rama y cámbiate a ella en un paso: `git switch -c descuentos`. Lo que hagas ahí no afecta a main."
+  - "Tras el commit en la rama, vuelve con `git switch main` y trae los cambios con `git merge descuentos`. `git branch -d descuentos` borra la rama ya fusionada."
+  - "`cd ~/tienda`, `git switch -c descuentos`, `echo \"NAVIDAD: 10%\" > descuentos.txt`, `git add descuentos.txt`, `git commit -m \"Añade los descuentos\"`, `git switch main`, `git merge descuentos` y `git branch -d descuentos`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

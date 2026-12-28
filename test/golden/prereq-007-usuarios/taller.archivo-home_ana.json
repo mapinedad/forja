@@ -1,0 +1,12 @@
+{
+  "entradas": {
+    ".bash_logout": "archivo",
+    ".bashrc": "archivo",
+    ".profile": "archivo"
+  },
+  "grupo": "ana",
+  "modo": "700",
+  "num_entradas": 3,
+  "propietario": "ana",
+  "tipo": "directorio"
+}

@@ -1,0 +1,59 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-004-editar
+ruta: prereq
+nivel: 0
+titulo: "Edita un archivo de configuración"
+resumen: "Lee un archivo con cat y less y edítalo con nano (o sed) para cambiar el puerto y el modo de una aplicación."
+conceptos: [P-004]
+prerequisitos: [prereq-003-archivos]
+modos: [emulado, codespaces, local]
+xp: 50
+duracion_min: 15
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+  archivos:
+    - ruta: /home/forja/config/app.conf
+      contenido: |
+        # Configuración de forja-app
+        nombre=forja-app
+        puerto=8000
+        modo=desarrollo
+        registro=info
+validacion:
+  - sonda: taller.archivo
+    ruta: /home/forja/config/app.conf
+    afirmar:
+      - ruta: "contenido"
+        coincide: "(?m)^puerto=9090$"
+        mensaje: "La línea del puerto debe quedar exactamente como puerto=9090."
+      - ruta: "contenido"
+        coincide: "(?m)^modo=produccion$"
+        mensaje: "La línea del modo debe quedar exactamente como modo=produccion (sin tilde)."
+      - ruta: "contenido"
+        no_contiene: "puerto=8000"
+        mensaje: "Todavía queda el puerto antiguo (8000)."
+      - ruta: "contenido"
+        no_contiene: "modo=desarrollo"
+        mensaje: "Todavía queda el modo antiguo (desarrollo)."
+      - ruta: "contenido"
+        coincide: "(?m)^nombre=forja-app$"
+        mensaje: "No borres las demás líneas: falta nombre=forja-app."
+      - ruta: "contenido"
+        coincide: "(?m)^registro=info$"
+        mensaje: "No borres las demás líneas: falta registro=info."
+pistas:
+  - "Mira el archivo con `cat config/app.conf`. Para editarlo, `nano config/app.conf` abre un editor en la terminal."
+  - "En nano te mueves con las flechas, escribes normalmente y guardas con Ctrl+O (Enter para confirmar). Ctrl+X sale. En la web, el editor se abre en un panel: guarda con su botón."
+  - "Cambia `puerto=8000` por `puerto=9090` y `modo=desarrollo` por `modo=produccion`. Sin editor: `sed -i 's/^puerto=8000$/puerto=9090/; s/^modo=desarrollo$/modo=produccion/' config/app.conf`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

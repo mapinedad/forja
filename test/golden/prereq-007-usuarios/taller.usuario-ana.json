@@ -1,0 +1,15 @@
+{
+  "gid": 1002,
+  "grupos": {
+    "ana": true,
+    "desarrollo": true
+  },
+  "home": "/home/ana",
+  "lista_grupos": [
+    "ana",
+    "desarrollo"
+  ],
+  "nombre": "ana",
+  "shell": "/bin/bash",
+  "uid": 1001
+}

@@ -1,0 +1,12 @@
+{
+  "tcp": {
+    "7000": {
+      "alcance": "todas"
+    }
+  },
+  "udp": {
+    "5353": {
+      "alcance": "todas"
+    }
+  }
+}

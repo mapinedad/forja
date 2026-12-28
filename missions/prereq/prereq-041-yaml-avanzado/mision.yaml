@@ -1,0 +1,67 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-041-yaml-avanzado
+ruta: prereq
+nivel: 1
+titulo: "YAML avanzado: documentos, bloques y anclas"
+resumen: "Escribe un YAML con varios documentos, un bloque literal que conserva los saltos de línea y anclas para no repetir configuración."
+conceptos: [P-041]
+prerequisitos: [prereq-040-yaml]
+modos: [emulado, codespaces, local]
+xp: 70
+duracion_min: 20
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+validacion:
+  - sonda: taller.archivo
+    ruta: /home/forja/despliegue.yaml
+    formato: yaml
+    afirmar:
+      - ruta: "error_formato"
+        existe: false
+        mensaje: "despliegue.yaml no es un YAML válido todavía."
+      - ruta: "datos[*]"
+        cuenta: 2
+        mensaje: "El archivo debe tener exactamente dos documentos separados por ---."
+      - ruta: "datos[0].tipo"
+        igual: "config"
+        mensaje: "El primer documento debe tener tipo: config."
+      - ruta: "datos[0].script"
+        igual: "#!/bin/sh\necho hola\necho adios\n"
+        mensaje: "script debe ser un bloque literal (|) con tres líneas, conservando los saltos de línea."
+      - ruta: "datos[1].tipo"
+        igual: "entornos"
+        mensaje: "El segundo documento debe tener tipo: entornos."
+      - ruta: "datos[1].pruebas.replicas"
+        igual: 2
+        mensaje: "pruebas debe valer lo mismo que base (replicas: 2)."
+      - ruta: "datos[1].pruebas.imagen"
+        igual: "nginx:1.30-alpine"
+        mensaje: "pruebas debe valer lo mismo que base (imagen nginx:1.30-alpine)."
+      - ruta: "datos[1].produccion.replicas"
+        igual: 5
+        mensaje: "produccion debe heredar de base pero con replicas: 5."
+      - ruta: "datos[1].produccion.imagen"
+        igual: "nginx:1.30-alpine"
+        mensaje: "produccion debe heredar la imagen de base."
+      - ruta: "contenido"
+        coincide: "&base"
+        mensaje: "Define el ancla &base en lugar de repetir los datos."
+      - ruta: "contenido"
+        coincide: "<<: \\*base"
+        mensaje: "Usa la clave de fusión <<: *base en produccion."
+pistas:
+  - "`---` separa documentos dentro del mismo archivo. Un bloque literal empieza con `|` y las líneas siguientes, sangradas, se guardan tal cual con sus saltos de línea."
+  - "`&nombre` define un ancla y `*nombre` la reutiliza. Para heredar de un ancla y cambiar algún campo se usa la clave de fusión: `<<: *base` y debajo lo que cambia."
+  - "Escribe `~/despliegue.yaml` con un heredoc: el documento `tipo: config` con `script: |` y tres líneas sangradas, `---`, y el documento `tipo: entornos` con `base: &base`, `pruebas: *base` y `produccion:` con `<<: *base` y `replicas: 5`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

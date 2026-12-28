@@ -1,0 +1,57 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-025-tls
+ruta: prereq
+nivel: 2
+titulo: "TLS y certificados con openssl"
+resumen: "Genera una clave privada y un certificado autofirmado con nombres alternativos (SAN), y comprueba que se corresponden."
+conceptos: [P-025]
+prerequisitos: [prereq-022-http]
+modos: [codespaces, local]
+xp: 90
+duracion_min: 25
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+validacion:
+  - sonda: taller.certificado
+    ruta: /home/forja/tls/forja.crt
+    afirmar:
+      - ruta: "cn"
+        igual: "forja.test"
+        mensaje: "El certificado debe tener CN=forja.test."
+      - ruta: "san[\"forja.test\"]"
+        existe: true
+        mensaje: "Añade forja.test como nombre alternativo (subjectAltName)."
+      - ruta: "san[\"www.forja.test\"]"
+        existe: true
+        mensaje: "Añade www.forja.test como nombre alternativo (subjectAltName)."
+      - ruta: "dias"
+        igual: 30
+        mensaje: "El certificado debe ser válido 30 días."
+      - ruta: "autofirmado"
+        igual: true
+        mensaje: "Debe ser autofirmado (emisor = sujeto)."
+      - ruta: "clave_coincide"
+        igual: true
+        mensaje: "forja.key debe ser la clave privada de forja.crt."
+  - sonda: taller.archivo
+    ruta: /home/forja/tls/forja.key
+    afirmar:
+      - ruta: "modo"
+        igual: "600"
+        mensaje: "La clave privada solo debe poder leerla su propietario (600)."
+pistas:
+  - "`openssl req -x509` crea un certificado autofirmado. Con `-newkey rsa:2048 -nodes` genera también la clave, sin contraseña."
+  - "`-subj \"/CN=forja.test\"` fija el sujeto, `-days 30` la validez y `-addext \"subjectAltName=DNS:a,DNS:b\"` los nombres alternativos, que son los que comprueban los navegadores."
+  - "`mkdir -p ~/tls`, `openssl req -x509 -newkey rsa:2048 -nodes -keyout ~/tls/forja.key -out ~/tls/forja.crt -days 30 -subj \"/CN=forja.test\" -addext \"subjectAltName=DNS:forja.test,DNS:www.forja.test\"` y `chmod 600 ~/tls/forja.key`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

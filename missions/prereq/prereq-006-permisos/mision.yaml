@@ -1,0 +1,65 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-006-permisos
+ruta: prereq
+nivel: 1
+titulo: "Permisos y propietarios"
+resumen: "Protege un archivo secreto, haz ejecutable un script y entrega una carpeta del sistema a tu usuario con chmod, chown y sudo."
+conceptos: [P-006]
+prerequisitos: [prereq-003-archivos]
+modos: [emulado, codespaces, local]
+xp: 70
+duracion_min: 20
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+  archivos:
+    - ruta: /home/forja/secretos/clave.txt
+      modo: "0644"
+      contenido: |
+        token-de-prueba
+    - ruta: /home/forja/scripts/respaldo.sh
+      modo: "0644"
+      contenido: |
+        #!/bin/bash
+        echo "respaldo listo"
+    - ruta: /srv/compartido
+      modo: "0755"
+      propietario: root
+      dir: true
+validacion:
+  - sonda: taller.archivo
+    ruta: /home/forja/secretos/clave.txt
+    afirmar:
+      - ruta: "modo"
+        igual: "600"
+        mensaje: "clave.txt solo debe poder leerla y escribirla su propietario (600)."
+  - sonda: taller.archivo
+    ruta: /home/forja/scripts/respaldo.sh
+    afirmar:
+      - ruta: "modo"
+        coincide: "^7[0-5][0-5]$"
+        mensaje: "respaldo.sh debe ser ejecutable por su propietario, y nadie más debe poder modificarlo."
+  - sonda: taller.archivo
+    ruta: /srv/compartido
+    afirmar:
+      - ruta: "propietario"
+        igual: "forja"
+        mensaje: "/srv/compartido debe pertenecer al usuario forja."
+      - ruta: "grupo"
+        igual: "forja"
+        mensaje: "/srv/compartido debe pertenecer al grupo forja."
+pistas:
+  - "Mira los permisos actuales con `ls -l`. Las tres ternas rwx son propietario, grupo y resto. `chmod` los cambia en modo numérico (600) o simbólico (u+x)."
+  - "r=4, w=2, x=1: 600 es rw- para el propietario y nada para los demás. Para cambiar el propietario de algo de root necesitas privilegios: `sudo chown`."
+  - "`chmod 600 ~/secretos/clave.txt`, `chmod u+x ~/scripts/respaldo.sh` y `sudo chown forja:forja /srv/compartido`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

@@ -1,0 +1,90 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-034-git-conflictos
+ruta: prereq
+nivel: 2
+titulo: "Conflictos de fusión y rebase"
+resumen: "Resuelve un conflicto al fusionar la rama de un compañero y reorganiza otra rama con git rebase para dejar un historial lineal."
+conceptos: [P-034]
+prerequisitos: [prereq-032-git-ramas]
+modos: [emulado, codespaces, local]
+xp: 100
+duracion_min: 30
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+  repositorios:
+    - ruta: "/home/forja/config"
+      commits:
+        - mensaje: "Configuración del servidor"
+          archivos:
+            "servidor.conf": |
+              puerto=8080
+              max_conexiones=50
+              registro=info
+        - mensaje: "Documenta la configuración"
+          rama: "docs"
+          desde: "main"
+          archivos:
+            "docs/README.md": |
+              # Configuración
+
+              Cada línea es clave=valor.
+        - mensaje: "Cambia el puerto a HTTPS"
+          rama: "colega"
+          desde: "main"
+          archivos:
+            "servidor.conf": |
+              puerto=8443
+              max_conexiones=80
+              registro=info
+        - mensaje: "Sube el límite de conexiones"
+          rama: "main"
+          archivos:
+            "servidor.conf": |
+              puerto=8080
+              max_conexiones=100
+              registro=info
+      rama: "main"
+validacion:
+  - sonda: taller.archivo
+    ruta: /home/forja/config/servidor.conf
+    afirmar:
+      - ruta: "contenido"
+        igual: "puerto=8443\nmax_conexiones=100\nregistro=info\n"
+        mensaje: "servidor.conf debe quedar con puerto=8443 (de colega), max_conexiones=100 (de main) y registro=info, sin marcas de conflicto."
+  - sonda: taller.git
+    ruta: /home/forja/config
+    afirmar:
+      - ruta: "rama"
+        igual: "main"
+        mensaje: "Termina en la rama main."
+      - ruta: "operacion"
+        igual: ""
+        mensaje: "Hay una fusión o un rebase a medias: termínalo (git commit / git rebase --continue)."
+      - ruta: "estado.limpio"
+        igual: true
+        mensaje: "No deben quedar cambios sin guardar ni conflictos."
+      - ruta: "seguidos[\"docs/README.md\"]"
+        existe: true
+        mensaje: "main debe incluir docs/README.md de la rama docs."
+      - ruta: "commits[0].mensaje"
+        igual: "Documenta la configuración"
+        mensaje: "El último commit de main debe ser el de docs, reaplicado con rebase."
+      - ruta: "commits[0].padres"
+        igual: 1
+        mensaje: "El último commit de main no debe ser una fusión: rebasa docs sobre main y fusiona con avance rápido."
+pistas:
+  - "Primero `git merge colega`. Git marcará el conflicto en servidor.conf con `<<<<<<<`, `=======` y `>>>>>>>`: edita el archivo para dejar la versión correcta, `git add` y `git commit`."
+  - "Para la segunda parte: `git switch docs` y `git rebase main` reescribe sus commits encima de main. Después, en main, `git merge docs` será un avance rápido, sin commit de fusión."
+  - "`git merge colega`, deja servidor.conf como `puerto=8443`, `max_conexiones=100`, `registro=info`; `git add servidor.conf`, `git commit --no-edit`, `git switch docs`, `git rebase main`, `git switch main` y `git merge docs`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

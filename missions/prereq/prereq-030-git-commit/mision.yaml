@@ -1,0 +1,58 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-030-git-commit
+ruta: prereq
+nivel: 0
+titulo: "Tu primer repositorio Git"
+resumen: "Configura tu identidad, crea un repositorio, prepara archivos con git add y guarda una versión con git commit."
+conceptos: [P-030]
+prerequisitos: [prereq-003-archivos]
+modos: [emulado, codespaces, local]
+xp: 50
+duracion_min: 15
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+  archivos:
+    - ruta: /home/forja/web/index.html
+      contenido: |
+        <h1>Hola, Forja</h1>
+    - ruta: /home/forja/web/estilo.css
+      contenido: |
+        h1 { color: teal; }
+validacion:
+  - sonda: taller.git
+    ruta: /home/forja/web
+    afirmar:
+      - ruta: "rama"
+        igual: "main"
+        mensaje: "El repositorio debe estar en la rama main."
+      - ruta: "num_commits"
+        igual: 1
+        mensaje: "Debe haber exactamente un commit."
+      - ruta: "mensajes"
+        contiene: "Primera versión"
+        mensaje: "El commit debe llamarse «Primera versión»."
+      - ruta: "seguidos[\"index.html\"]"
+        existe: true
+        mensaje: "index.html debe estar en el commit."
+      - ruta: "seguidos[\"estilo.css\"]"
+        existe: true
+        mensaje: "estilo.css debe estar en el commit."
+      - ruta: "estado.limpio"
+        igual: true
+        mensaje: "No deben quedar cambios sin guardar ni archivos sin seguimiento."
+pistas:
+  - "Antes del primer commit, Git necesita saber quién eres: `git config --global user.name` y `user.email`. Después, entra en `~/web` y crea el repositorio con `git init`."
+  - "`git status` te dice qué falta. `git add ARCHIVO` (o `git add .` para todo) prepara los cambios y `git commit -m \"mensaje\"` los guarda."
+  - "`git config --global user.name \"Tu Nombre\"`, `git config --global user.email tu@correo`, `cd ~/web`, `git init`, `git add .` y `git commit -m \"Primera versión\"`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

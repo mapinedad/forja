@@ -1,0 +1,38 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-020-ip-puertos
+ruta: prereq
+nivel: 0
+titulo: "Direcciones IP, puertos y localhost"
+resumen: "Arranca dos servidores en el taller: uno accesible desde la red y otro solo desde la propia máquina (localhost)."
+conceptos: [P-020]
+prerequisitos: [prereq-001-terminal]
+modos: [emulado, codespaces, local]
+xp: 50
+duracion_min: 15
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+validacion:
+  - sonda: taller.puertos
+    afirmar:
+      - ruta: "tcp[\"8000\"].alcance"
+        igual: "todas"
+        mensaje: "Debe haber un servidor TCP en el puerto 8000 escuchando en todas las interfaces (0.0.0.0)."
+      - ruta: "tcp[\"9000\"].alcance"
+        igual: "local"
+        mensaje: "Debe haber un servidor TCP en el puerto 9000 escuchando solo en localhost (127.0.0.1)."
+pistas:
+  - "`ip addr` muestra las direcciones del taller. Un servidor TCP mínimo: `nc -dlk DIRECCIÓN PUERTO &` (escucha, no lee del teclado, acepta varias conexiones y queda en segundo plano)."
+  - "0.0.0.0 significa «todas las interfaces»: cualquiera que llegue al taller por la red. 127.0.0.1 (localhost) solo es accesible desde dentro del propio taller."
+  - "`nc -dlk 0.0.0.0 8000 &` y `nc -dlk 127.0.0.1 9000 &`; comprueba con `ss -tln`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

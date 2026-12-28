@@ -15,11 +15,13 @@ type Spec struct {
 	Nombre    string
 	Tipo      string
 	Namespace string
+	Ruta      string
+	Formato   string
 }
 
 // FromValidacion construye la especificación a partir de una validación de misión.
 func FromValidacion(v mission.Validacion) Spec {
-	return Spec{Sonda: v.Sonda, Nombre: v.Nombre, Tipo: v.Tipo, Namespace: v.Namespace}
+	return Spec{Sonda: v.Sonda, Nombre: v.Nombre, Tipo: v.Tipo, Namespace: v.Namespace, Ruta: v.Ruta, Formato: v.Formato}
 }
 
 // Prober observa el estado. Devuelve (nil, nil) si el objeto no existe.

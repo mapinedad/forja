@@ -1,0 +1,38 @@
+{
+  "bare": false,
+  "commits": [
+    {
+      "arbol": "0fd9ebceb45fa985db30a7876c549fd8dad25c91",
+      "commit": "7f3c8d18db1e56a5379b74352477bc8d94043b37",
+      "mensaje": "Primera versión",
+      "padres": 0
+    }
+  ],
+  "estado": {
+    "conflictos": {},
+    "ignorados": {},
+    "limpio": true,
+    "modificados": {},
+    "preparados": {},
+    "sin_seguimiento": {}
+  },
+  "etiquetas": {},
+  "mensajes": [
+    "Primera versión"
+  ],
+  "num_commits": 1,
+  "operacion": "",
+  "rama": "main",
+  "ramas": {
+    "main": {
+      "arbol": "0fd9ebceb45fa985db30a7876c549fd8dad25c91",
+      "commit": "7f3c8d18db1e56a5379b74352477bc8d94043b37"
+    }
+  },
+  "remotas": {},
+  "remotos": {},
+  "seguidos": {
+    "estilo.css": "e6608d86929a856f829d48e331387f487a07a80e",
+    "index.html": "71c0eb9f0b4ace138d4701955044297e98f6f1ad"
+  }
+}

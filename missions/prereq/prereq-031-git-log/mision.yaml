@@ -1,0 +1,77 @@
+apiVersion: forja/v1alpha1
+kind: Mision
+id: prereq-031-git-log
+ruta: prereq
+nivel: 1
+titulo: "Investiga el historial"
+resumen: "Usa git status, git diff y git log para descartar un cambio local y descubrir qué commit introdujo un error."
+conceptos: [P-031]
+prerequisitos: [prereq-030-git-commit]
+modos: [emulado, codespaces, local]
+xp: 60
+duracion_min: 20
+requisitos:
+  cpu: 1
+  ram_mb: 256
+  disco_mb: 400
+  herramientas: [docker]
+  cluster: false
+  taller: true
+imagenes: []
+escenario:
+  limpiar: {}
+  repositorios:
+    - ruta: "/home/forja/app"
+      commits:
+        - mensaje: "Configuración inicial de la API"
+          archivos:
+            "app.conf": |
+              nombre=api
+              timeout=30
+              reintentos=3
+            "README.md": |
+              # API
+        - mensaje: "Ajusta el timeout para las pruebas"
+          archivos:
+            "app.conf": |
+              nombre=api
+              timeout=5
+              reintentos=3
+        - mensaje: "Añade el nivel de registro"
+          archivos:
+            "app.conf": |
+              nombre=api
+              timeout=5
+              reintentos=3
+              registro=info
+  archivos:
+    - ruta: /home/forja/app/app.conf
+      contenido: |
+        nombre=api
+        timeout=5
+        reintentos=3
+        registro=info
+        depuracion=true
+validacion:
+  - sonda: taller.archivo
+    ruta: /home/forja/culpable.txt
+    afirmar:
+      - ruta: "contenido"
+        igual: "Ajusta el timeout para las pruebas\n"
+        mensaje: "culpable.txt debe contener el mensaje exacto del commit que cambió el timeout (una línea)."
+  - sonda: taller.git
+    ruta: /home/forja/app
+    afirmar:
+      - ruta: "estado.limpio"
+        igual: true
+        mensaje: "Descarta el cambio local de app.conf: el árbol de trabajo debe quedar limpio."
+      - ruta: "num_commits"
+        igual: 3
+        mensaje: "No hagas commits nuevos: había que descartar el cambio, no guardarlo."
+pistas:
+  - "`git status` y `git diff` muestran el cambio sin guardar. Para descartarlo y volver a la versión del último commit: `git restore ARCHIVO`."
+  - "`git log --oneline` lista los commits; `git show HASH` enseña qué cambió en cada uno. Busca el que tocó la línea `timeout`."
+  - "`cd ~/app`, `git restore app.conf`, `git log --oneline`, `git show` del commit sospechoso y `echo \"Ajusta el timeout para las pruebas\" > ~/culpable.txt`"
+pruebas:
+  correcta: solucion/correcta.sh
+  incorrecta: solucion/incorrecta.sh

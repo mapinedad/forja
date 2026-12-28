@@ -40,9 +40,37 @@ func Normalizar(sonda string, doc any) any {
 		}
 		limpiar(d)
 		return d
+	case "taller.procesos":
+		// Solo los procesos del jugador: los de root (init del contenedor) dependen del motor.
+		out := map[string]any{}
+		if por, ok := get(doc, []string{"por_comando"}); ok {
+			for k, v := range por.(map[string]any) {
+				if u, _ := get(v, []string{"usuario"}); u == "forja" {
+					out[k] = v
+				}
+			}
+		}
+		return out
+	case "taller.git":
+		// Los hashes de commit dependen de la fecha; los de árbol y blob son deterministas.
+		d := deepCopy(doc)
+		quitarClave(d, "commit")
+		return d
+	case "taller.entorno":
+		// Se comparan la orden resuelta, el PATH y las variables que no son del entorno base.
+		d := deepCopy(doc).(map[string]any)
+		if vars, ok := d["variables"].(map[string]any); ok {
+			for _, k := range VariablesBase {
+				delete(vars, k)
+			}
+		}
+		return d
 	}
 	return doc
 }
+
+// VariablesBase son las variables que ponen Docker, bash o el emulador y que dependen del entorno.
+var VariablesBase = []string{"HOME", "HOSTNAME", "LANG", "PATH", "PWD", "OLDPWD", "SHLVL", "_", "TERM", "USER", "LOGNAME", "SHELL", "MAIL"}
 
 func get(doc any, path []string) (any, bool) {
 	cur := doc
@@ -176,4 +204,18 @@ func repr(v any) string {
 		return "{…}"
 	}
 	return "?"
+}
+
+func quitarClave(v any, k string) {
+	switch x := v.(type) {
+	case map[string]any:
+		delete(x, k)
+		for _, e := range x {
+			quitarClave(e, k)
+		}
+	case []any:
+		for _, e := range x {
+			quitarClave(e, k)
+		}
+	}
 }

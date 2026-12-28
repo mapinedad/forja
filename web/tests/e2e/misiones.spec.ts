@@ -48,6 +48,7 @@ test("nano abre el editor y kubectl apply usa el archivo", async ({ page }) => {
   await expect(page.locator("#editor")).toBeVisible();
   await page.locator("#editor-texto").fill("apiVersion: v1\nkind: Namespace\nmetadata:\n  name: forja-prueba\n");
   await page.locator("#editor-guardar").click();
+  await expect(page.locator("#editor")).toBeHidden();
   await escribir(page, "kubectl apply -f ns.yaml");
   await escribir(page, "kubectl get ns forja-prueba");
   await expect(page.locator(".xterm-rows")).toContainText("forja-prueba");
