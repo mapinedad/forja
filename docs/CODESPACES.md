@@ -31,9 +31,17 @@ Según la documentación de GitHub, consultada el 2026-12-23 ([fuente](https://d
 
 ## Lista de verificación manual (fase 1)
 
-La CI ejecuta el mismo devcontainer en GitHub Actions, pero no puede crear un Codespace real. Comprobación manual pendiente, una vez:
+La CI ejecuta el mismo devcontainer en GitHub Actions, pero no puede crear un Codespace real. Por eso se comprueba a mano una vez. **Hecho el 2026-12-28: todo funcionó** (informe del usuario).
 
 - [ ] El Codespace se crea con 2 núcleos y 8 GB, y `forja doctor` sale en verde.
 - [ ] `docker-001-primer-contenedor` y `k8s-010-deployment` se completan con `forja check`.
 - [ ] `forja ui --puerto 8800`: el puerto aparece como privado y la interfaz funciona por la URL `*.app.github.dev` (valida Host y Origin).
 - [ ] `forja clean --all` borra el clúster kind y el contenedor de la misión.
+
+### Añadido en la fase 2a: el taller
+
+- [ ] `forja start prereq-001-terminal` construye la imagen `forja-taller:…` (la primera vez tarda unos minutos) y arranca el contenedor `forja-taller`.
+- [ ] `forja shell` abre una terminal como `forja@taller`. Ahí crea lo que pide la misión. Con `forja hint` ves las pistas.
+- [ ] Sal con `exit`. `forja check` primero falla sin la solución y después pasa con ella.
+- [ ] `forja start prereq-022-http` arranca además `forja-svc-web`, y dentro del taller `curl -s http://web.forja.test/api/estado.json` responde.
+- [ ] `docker ps -a --filter label=io.github.mapinedad.forja.mision`: solo aparecen contenedores de Forja. `forja clean --all` los borra junto con la red `forja-red`.

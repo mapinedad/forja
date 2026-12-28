@@ -22,6 +22,7 @@ interface Detalle extends Resumen {
   requisitos: { cpu: number; ram_mb: number; disco_mb: number; herramientas: string[] };
   pistas_total: number;
   pistas_vistas?: string[];
+  modulo?: string;
 }
 
 interface Catalogo {
@@ -150,25 +151,80 @@ function pintarMision(m: Detalle) {
   cont.append(sol);
 }
 
+/** Lee el progreso exportado (formato forja-progreso). Sirve sin motor: la lista se pinta desde
+ * IndexedDB antes de descargar ningún WASM. El motor vuelve a validarlo al importarlo. */
+function aplicarProgreso(json: string) {
+  try {
+    const p = JSON.parse(json) as { xp?: number; misiones?: Record<string, { completada?: boolean; pistas_usadas?: number }> };
+    estado.progreso.clear();
+    for (const [id, e] of Object.entries(p.misiones ?? {})) {
+      estado.progreso.set(id, { completada: !!e.completada, pistas: e.pistas_usadas ?? 0 });
+    }
+    estado.xp = typeof p.xp === "number" ? p.xp : 0;
+  } catch {
+    /* progreso ilegible: se ignora */
+  }
+}
+
 async function refrescarProgreso() {
   if (!estado.motor) return;
-  const lista = await estado.motor.llamar<Resumen[]>("misiones");
-  let xp = 0;
-  for (const r of lista) {
-    estado.progreso.set(r.id, { completada: !!r.completada, pistas: r.pistas_usadas ?? 0 });
-  }
   const exp = await estado.motor.llamar<string>("exportar");
-  try {
-    xp = JSON.parse(exp).xp ?? 0;
-  } catch {
-    /* noop */
-  }
-  estado.xp = xp;
+  aplicarProgreso(exp);
   if (estado.motor.modo === "emulado") {
     const ok = await almacen.guardar(exp);
     $("#aviso-almacen").hidden = ok;
   }
   pintarLista();
+}
+
+let cambioDeModulo: Promise<unknown> = Promise.resolve();
+
+/** Deja cargado el motor del módulo de la misión (D22). Si cambia de módulo, guarda el progreso,
+ * termina el worker anterior y arranca el nuevo con el progreso guardado. Las peticiones se
+ * encadenan para que dos clics seguidos no arranquen dos motores. */
+function motorPara(id: string): Promise<MotorEmulado> {
+  const sig = cambioDeModulo.then(() => motorParaAhora(id));
+  cambioDeModulo = sig.catch(() => undefined);
+  return sig;
+}
+
+async function motorParaAhora(id: string): Promise<MotorEmulado> {
+  const modulo = estado.catalogo.find((m) => m.id === id)?.modulo ?? estado.catalogo[0]?.modulo ?? "prereq";
+  const actual = estado.motor instanceof MotorEmulado ? estado.motor : null;
+  if (actual && actual.modulo === modulo) return actual;
+  const consola = estado.consola!;
+  if (actual) {
+    try {
+      await almacen.guardar(await actual.llamar<string>("exportar"));
+    } catch {
+      /* el motor anterior no respondió: se conserva lo último guardado */
+    }
+    actual.cerrar();
+  }
+  estado.motor = null;
+  $("#acciones").hidden = true;
+  consola.escribir(`\x1b[2m${t("cargandoMotor")} (${modulo})\x1b[0m\r\n`);
+  const m = new MotorEmulado(modulo);
+  m.onReinicio = () => {
+    consola.escribir(`\r\n\x1b[33m${t("motorReiniciado")}\x1b[0m\r\n`);
+    void m.esperar().then(async () => {
+      const guardado = await almacen.leer();
+      if (guardado) await m.llamar("importar", { json: guardado }).catch(() => undefined);
+      if (estado.activa) await m.llamar("iniciar", { id: estado.activa });
+    });
+  };
+  await m.esperar();
+  const guardado = await almacen.leer();
+  if (guardado) {
+    try {
+      await m.llamar("importar", { json: guardado });
+    } catch {
+      /* progreso de otra versión: se ignora */
+    }
+  }
+  estado.motor = m;
+  $("#acciones").hidden = false;
+  return m;
 }
 
 async function seleccionar(id: string) {
@@ -177,6 +233,16 @@ async function seleccionar(id: string) {
   const base = estado.catalogo.find((m) => m.id === id);
   if (!base) return;
   pintarLista();
+  pintarMision(base);
+  if (estado.consola) {
+    try {
+      await motorPara(id);
+    } catch (e) {
+      estado.consola.escribir(`\x1b[31m${String(e)}\x1b[0m\r\n`);
+      return;
+    }
+    if (estado.activa !== id) return; // el jugador ya eligió otra misión
+  }
   if (estado.motor) {
     const det = await estado.motor.llamar<Detalle>("mision", { id });
     pintarMision(det);
@@ -185,8 +251,6 @@ async function seleccionar(id: string) {
       estado.consola?.escribir(`\r\n\x1b[2m${t("misionLista")}: ${id}\x1b[0m\r\n`);
       estado.consola?.prompt();
     }
-  } else {
-    pintarMision(base);
   }
   $("#acciones").hidden = !estado.motor;
   $("#resultado").replaceChildren();
@@ -336,7 +400,11 @@ async function arrancar() {
     $("#btn-iniciar").addEventListener("click", () => void iniciarReal());
   } else {
     const consola = new Consola($("#terminal"), async (l) => {
-      const r = await estado.motor!.llamar<{
+      if (!estado.motor) {
+        consola.escribir(`\x1b[2m${t("cargandoMotor")}\x1b[0m\r\n`);
+        return;
+      }
+      const r = await estado.motor.llamar<{
         out: string;
         code: number;
         limpiar?: boolean;
@@ -351,28 +419,18 @@ async function arrancar() {
       if (r.editar) abrirEditor(r.editar);
       if (l.trim().startsWith("forja check") || l.trim().startsWith("forja hint")) void refrescarProgreso();
     });
-    consola.onCancelar = () => void estado.motor!.llamar("exec", { linea: "", cancelar: true });
+    consola.onCancelar = () => void estado.motor?.llamar("exec", { linea: "", cancelar: true });
     estado.consola = consola;
-    consola.escribir(`\x1b[2m${t("cargandoMotor")}\x1b[0m\r\n`);
-    const m = new MotorEmulado();
-    estado.motor = m;
-    m.onReinicio = () => {
-      consola.escribir(`\r\n\x1b[33m${t("motorReiniciado")}\x1b[0m\r\n`);
-      void m.esperar().then(() => estado.activa && m.llamar("iniciar", { id: estado.activa }));
-    };
+    const guardado = await almacen.leer();
+    if (guardado) {
+      aplicarProgreso(guardado);
+      pintarLista();
+    }
     try {
-      await m.esperar();
+      await motorPara(estado.activa || estado.catalogo[0]?.id || "");
     } catch (e) {
       consola.escribir(`\x1b[31m${String(e)}\x1b[0m\r\n`);
       return;
-    }
-    const guardado = await almacen.leer();
-    if (guardado) {
-      try {
-        await m.llamar("importar", { json: guardado });
-      } catch {
-        /* progreso de otra versión: se ignora */
-      }
     }
     consola.escribir(`${t("bienvenida")}\r\n`);
   }
@@ -387,6 +445,9 @@ async function arrancar() {
 // ancho de banda con la primera descarga del WASM (presupuesto de carga a 2 Mbps).
 void arrancar().then(() => {
   if ("serviceWorker" in navigator && window.isSecureContext && !new URLSearchParams(location.search).has("sin-sw")) {
-    navigator.serviceWorker.register("sw.js").catch(() => undefined);
+    // Se registra con el módulo ya descargado para que lo precargue (D22). Si ya hay uno
+    // registrado, el navegador comprueba sus actualizaciones al navegar.
+    const mod = estado.motor instanceof MotorEmulado ? estado.motor.modulo : "";
+    if (!navigator.serviceWorker.controller) navigator.serviceWorker.register(`sw.js?m=${encodeURIComponent(mod)}`).catch(() => undefined);
   }
 });

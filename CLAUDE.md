@@ -25,7 +25,9 @@ Juego open source (Apache-2.0) para aprender Docker, Kubernetes, Helm, OpenTofu/
 
 ## Mapa del código
 - `internal/mission` (carga estricta), `internal/check` (aserciones), `internal/game` (validar, XP), `internal/progress`.
-- `internal/emu/*` (emulador; se compila a WASM: nada de `os/exec` ni `net`), `internal/api` (puente JSON), `cmd/forja-wasm`.
+- `internal/emu/*` (emulador; se compila a WASM: nada de `os/exec` ni `net`), `internal/api` (puente JSON y método `cargar`), `cmd/forja-wasm`.
+- Un WASM por módulo (D22): `internal/emu/mod_prereq.go` (etiqueta `forja_prereq`: Git y jq) y `mod_contenedores.go` (`forja_contenedores`: Docker y Kubernetes). Sin etiqueta se compilan todos (CLI y pruebas). El módulo de cada misión lo deduce `Mision.Modulo()`. Un emulador nuevo va en su propio `mod_*.go`, con su entrada en `mission.Modulos` y en `MODULOS` del Makefile. `make test-modulos` prueba cada módulo por separado.
+- Las misiones no van dentro del WASM: `cmd/forja-catalogo -paquetes` genera `misiones.json` (con el índice) y `misiones-<módulo>.json`.
 - `internal/real` (sondas de solo lectura, kind, escenario, propiedad), `internal/server` (`forja ui`), `cmd/forja`.
 - `internal/golden` + `test/golden/` (salida real capturada en CI, comparada con el emulador).
 - `web/` (TypeScript + xterm.js; `make web`, `make e2e`).

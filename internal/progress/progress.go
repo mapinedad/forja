@@ -43,9 +43,9 @@ func Nuevo() *Progreso {
 	return &Progreso{Formato: "forja-progreso", Version: Version, Misiones: map[string]EstadoMision{}}
 }
 
-// Importar valida y normaliza un JSON de progreso. Recalcula la XP con el catálogo:
-// el archivo no puede otorgar XP que el catálogo no respalde.
-func Importar(data []byte, cat *mission.Catalogo) (*Progreso, error) {
+// Importar valida y normaliza un JSON de progreso. Recalcula la XP con la fuente (catálogo o
+// índice): el archivo no puede otorgar XP que las misiones publicadas no respalden.
+func Importar(data []byte, cat mission.Fuente) (*Progreso, error) {
 	if len(data) > limits.MaxProgreso {
 		return nil, fmt.Errorf("el archivo de progreso supera %d bytes", limits.MaxProgreso)
 	}
@@ -69,11 +69,11 @@ func Importar(data []byte, cat *mission.Catalogo) (*Progreso, error) {
 		if !reID.MatchString(id) || len(id) > 64 {
 			return nil, fmt.Errorf("id de misión inválido en el progreso")
 		}
-		m, ok := cat.Get(id)
+		m, ok := cat.Meta(id)
 		if !ok {
 			continue // misión de otra versión: se ignora
 		}
-		if e.PistasUsadas < 0 || e.PistasUsadas > len(m.Pistas) || e.Intentos < 0 || e.Intentos > 1_000_000 {
+		if e.PistasUsadas < 0 || e.PistasUsadas > m.Pistas || e.Intentos < 0 || e.Intentos > 1_000_000 {
 			return nil, fmt.Errorf("valores fuera de rango para %s", id)
 		}
 		if e.CompletadaEn != "" {
@@ -83,7 +83,7 @@ func Importar(data []byte, cat *mission.Catalogo) (*Progreso, error) {
 		}
 		e.XP = 0
 		if e.Completada {
-			e.XP = game.XPGanada(m, e.PistasUsadas)
+			e.XP = game.XP(m.XP, e.PistasUsadas)
 		}
 		out.Misiones[id] = e
 	}

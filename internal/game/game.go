@@ -116,7 +116,10 @@ func (inf Informe) Texto() string {
 }
 
 // XPGanada aplica una penalización de 10 % por pista usada, con un mínimo del 50 %.
-func XPGanada(m *mission.Mision, pistasUsadas int) int {
+func XPGanada(m *mission.Mision, pistasUsadas int) int { return XP(m.XP, pistasUsadas) }
+
+// XP es XPGanada a partir de la XP base de la misión.
+func XP(base, pistasUsadas int) int {
 	if pistasUsadas < 0 {
 		pistasUsadas = 0
 	}
@@ -124,5 +127,5 @@ func XPGanada(m *mission.Mision, pistasUsadas int) int {
 	if pct < 50 {
 		pct = 50
 	}
-	return m.XP * pct / 100
+	return base * pct / 100
 }

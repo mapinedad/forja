@@ -5,18 +5,20 @@ import "sync"
 
 // Límites globales. Cualquier cambio debe reflejarse en docs/MODELO-AMENAZAS.md.
 const (
-	MaxLineaComando   = 8 << 10   // 8 KiB por línea de comando
-	MaxArchivoVirtual = 256 << 10 // 256 KiB por archivo del FS virtual
-	MaxFSVirtual      = 8 << 20   // 8 MiB en total en el FS virtual
-	MaxSalidaComando  = 1 << 20   // 1 MiB de salida retenida por comando
-	MaxTokens         = 512       // argumentos por comando
-	MaxObjetosKube    = 2000      // objetos en el API server emulado
-	MaxContenedores   = 200       // contenedores en el Docker emulado
-	MaxMision         = 64 << 10  // mision.yaml
-	MaxMarkdown       = 64 << 10  // es.md
-	MaxProgreso       = 1 << 20   // archivo de progreso importado
-	MaxCuerpoHTTP     = 256 << 10 // cuerpo de petición en forja ui
-	MaxSalidaSonda    = 4 << 20   // salida de una sonda real (docker/kubectl)
+	MaxLineaComando    = 8 << 10   // 8 KiB por línea de comando
+	MaxArchivoVirtual  = 256 << 10 // 256 KiB por archivo del FS virtual
+	MaxFSVirtual       = 8 << 20   // 8 MiB en total en el FS virtual
+	MaxSalidaComando   = 1 << 20   // 1 MiB de salida retenida por comando
+	MaxTokens          = 512       // argumentos por comando
+	MaxObjetosKube     = 2000      // objetos en el API server emulado
+	MaxContenedores    = 200       // contenedores en el Docker emulado
+	MaxMision          = 64 << 10  // mision.yaml
+	MaxMarkdown        = 64 << 10  // es.md
+	MaxProgreso        = 1 << 20   // archivo de progreso importado
+	MaxPaquete         = 4 << 20   // paquete de misiones que la web pasa al motor WASM (D22)
+	MaxArchivosPaquete = 2000      // archivos en ese paquete
+	MaxCuerpoHTTP      = 256 << 10 // cuerpo de petición en forja ui
+	MaxSalidaSonda     = 4 << 20   // salida de una sonda real (docker/kubectl)
 )
 
 // RingBuffer es un io.Writer acotado que conserva los últimos Cap bytes.

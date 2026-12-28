@@ -1,4 +1,9 @@
-// Package emu une los emuladores (shell, Docker, Kubernetes) en una sesión de juego.
+// Package emu une los emuladores en una sesión de juego. El shell y el taller están siempre;
+// los demás emuladores son módulos que se compilan según la etiqueta de build (D22):
+//   - sin etiqueta: todos (CLI y pruebas nativas);
+//   - forja_prereq: Git y jq (mod_prereq.go);
+//   - forja_contenedores: Docker y Kubernetes (mod_contenedores.go).
+//
 // Este paquete se compila a WebAssembly: no debe importar os/exec ni net (verificado en CI).
 package emu
 
@@ -12,10 +17,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mapinedad/forja/internal/emu/docker"
-	"github.com/mapinedad/forja/internal/emu/git"
-	"github.com/mapinedad/forja/internal/emu/jq"
-	"github.com/mapinedad/forja/internal/emu/kube"
 	"github.com/mapinedad/forja/internal/emu/shell"
 	"github.com/mapinedad/forja/internal/emu/sim"
 	"github.com/mapinedad/forja/internal/emu/vfs"
@@ -26,27 +27,6 @@ import (
 	"github.com/mapinedad/forja/internal/progress"
 	"github.com/mapinedad/forja/internal/taller"
 )
-
-// imagenesConocidas describe las imágenes del registro emulado. Los campos que se comparan con
-// la herramienta real (golden) están en internal/golden.
-var imagenesConocidas = map[string]docker.Imagen{
-	"nginx:1.30-alpine": {
-		Repo: "nginx", Tag: "1.30-alpine",
-		Entrypoint:   []string{"/docker-entrypoint.sh"},
-		Cmd:          []string{"nginx", "-g", "daemon off;"},
-		ExposedPorts: []string{"80/tcp"},
-		StopSignal:   "SIGQUIT",
-		Env:          []string{"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "NGINX_VERSION=1.30.9"},
-		Logs: []string{
-			"/docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration",
-			"/docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/",
-			"/docker-entrypoint.sh: Configuration complete; ready for start up",
-			"[emulador] nginx/1.30.9 arrancado y escuchando en el puerto 80",
-		},
-		Servidores: []string{"nginx", "nginx-debug"},
-		ErrorExec:  "/docker-entrypoint.sh: exec: line 47: ",
-	},
-}
 
 // Salida de un comando de terminal.
 type Salida struct {
@@ -67,8 +47,7 @@ type Sesion struct {
 	Prog      *progress.Progreso
 	clock     *sim.Clock
 	rng       *sim.RNG
-	Docker    *docker.Docker
-	Kube      *kube.Cluster
+	ext       []extension
 	FS        *vfs.FS
 	Sis       *shell.Sistema
 	Sh        *shell.Shell
@@ -79,39 +58,10 @@ type Sesion struct {
 
 // NuevaSesion crea una partida. seed hace determinista la generación de IDs (pruebas).
 func NuevaSesion(cat *mission.Catalogo, seed uint64, t0 time.Time) *Sesion {
-	c := sim.NewClock(t0)
-	r := sim.NewRNG(seed)
-	d := docker.New(c, r)
-	registradas := map[string]bool{}
-	for _, m := range cat.Todas() {
-		for _, im := range m.Imagenes {
-			if registradas[im.Ref] {
-				continue
-			}
-			meta, ok := imagenesConocidas[im.Ref]
-			if !ok {
-				repo, tag, _ := strings.Cut(im.Ref, ":")
-				meta = docker.Imagen{Repo: repo, Tag: tag}
-			}
-			meta.Digest = im.Digest
-			img := meta
-			d.Registrar(&img)
-			registradas[im.Ref] = true
-		}
+	s := &Sesion{Cat: cat, Prog: progress.Nuevo(), clock: sim.NewClock(t0), rng: sim.NewRNG(seed)}
+	for _, nueva := range extensiones {
+		s.ext = append(s.ext, nueva(s))
 	}
-	existe := func(ref string) bool {
-		r := strings.TrimPrefix(strings.TrimPrefix(ref, "docker.io/"), "library/")
-		base := strings.Split(r, "@")[0]
-		for _, m := range cat.Todas() {
-			for _, im := range m.Imagenes {
-				if base == im.Ref || strings.HasSuffix(r, "@"+im.Digest) {
-					return true
-				}
-			}
-		}
-		return false
-	}
-	s := &Sesion{Cat: cat, Prog: progress.Nuevo(), clock: c, rng: r, Docker: d, Kube: kube.New(c, r, existe)}
 	s.nuevoTaller()
 	return s
 }
@@ -119,32 +69,15 @@ func NuevaSesion(cat *mission.Catalogo, seed uint64, t0 time.Time) *Sesion {
 // nuevoTaller crea la máquina emulada desde cero (como recrear el contenedor del taller real).
 func (s *Sesion) nuevoTaller() {
 	s.FS = vfs.New()
-	s.Sis = shell.NuevoSistema(s.FS, s.clock.Now, s.Kube.Tick)
+	s.Sis = shell.NuevoSistema(s.FS, s.clock.Now, s.tick)
 	shell.Archivos(s.Sis.Comandos)
 	shell.Texto(s.Sis.Comandos)
 	shell.SistemaCmds(s.Sis.Comandos)
 	shell.Paquetes(s.Sis.Comandos)
 	shell.Red(s.Sis.Comandos)
-	git.Registrar(s.Sis.Comandos)
-	jq.Registrar(s.Sis.Comandos)
-	s.Sis.Comandos["docker"] = func(c *shell.Ctx) int {
-		r := s.Docker.Exec(c.Args[1:])
-		io.WriteString(c.Out, r.Out)
-		return r.Code
+	for _, e := range s.ext {
+		e.comandos(s)
 	}
-	kubectl := func(c *shell.Ctx) int {
-		r := s.Kube.Exec(c.Args[1:], func(p string) ([]byte, error) {
-			b, err := s.FS.Leer(c.Sh.Cred, c.Abs(p))
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", p, err)
-			}
-			return b, nil
-		})
-		io.WriteString(c.Out, r.Out)
-		return r.Code
-	}
-	s.Sis.Comandos["kubectl"] = kubectl
-	s.Sis.Comandos["k"] = kubectl
 	s.Sis.Comandos["forja"] = func(c *shell.Ctx) int {
 		sal := s.forja(c.Args[1:])
 		io.WriteString(c.Out, sal.Out)
@@ -158,11 +91,10 @@ func (s *Sesion) nuevoTaller() {
 
 // Probe implementa probe.Prober sobre el estado emulado.
 func (s *Sesion) Probe(ctx context.Context, sp probe.Spec) (any, error) {
-	switch sp.Sonda {
-	case mission.SondaDockerContenedor:
-		return s.Docker.InspectNombre(sp.Nombre), nil
-	case mission.SondaKubeObjeto:
-		return s.Kube.ObjetoJSON(sp.Tipo, sp.Namespace, sp.Nombre), nil
+	for _, e := range s.ext {
+		if doc, ok := e.sondear(sp); ok {
+			return doc, nil
+		}
 	}
 	if mission.SondaTaller(sp.Sonda) {
 		return taller.Sondear(ctx, ejecutorEmulado{s}, taller.Spec{Sonda: sp.Sonda, Ruta: sp.Ruta, Formato: sp.Formato, Nombre: sp.Nombre})
@@ -200,11 +132,11 @@ func (s *Sesion) Iniciar(id string) (*mission.Mision, error) {
 	if !m.TieneModo(mission.ModoEmulado) {
 		return nil, fmt.Errorf("la misión %s no está disponible en modo emulado", id)
 	}
-	if ns := m.Escenario.Namespace; ns != "" {
-		s.Kube.AsegurarNamespace(ns, map[string]string{
-			"pod-security.kubernetes.io/enforce": m.Escenario.PSA,
-			kube.LabelMision:                     m.ID,
-		})
+	if !ModuloCompilado(m.Modulo()) {
+		return nil, fmt.Errorf("la misión %s necesita el módulo %q del motor, que no está cargado", id, m.Modulo())
+	}
+	for _, e := range s.ext {
+		e.preparar(m)
 	}
 	if m.Requisitos.Taller && s.Activa != id {
 		s.prepararTaller(m)
@@ -274,11 +206,8 @@ func (s *Sesion) Reiniciar(id string) (*mission.Mision, error) {
 	if !ok {
 		return nil, fmt.Errorf("misión desconocida %q", id)
 	}
-	for _, c := range m.Escenario.Limpiar.Contenedores {
-		s.Docker.Eliminar(c)
-	}
-	if ns := m.Escenario.Namespace; ns != "" {
-		s.Kube.BorrarNamespace(ns)
+	for _, e := range s.ext {
+		e.limpiar(m)
 	}
 	s.Activa = ""
 	return s.Iniciar(id)
@@ -321,7 +250,7 @@ func (s *Sesion) Exec(line string) Salida {
 	}
 	r := s.Sh.Exec(line)
 	if strings.TrimSpace(line) != "" {
-		s.Kube.Tick(time.Second)
+		s.tick(time.Second)
 	}
 	return Salida{Out: r.Out, Code: r.Code, Limpiar: s.Sh.Limpiar, Editar: s.Sh.Editar, Informe: s.informe, Cwd: s.Sh.Cwd, Usuario: s.Sh.Usuario}
 }
@@ -406,4 +335,38 @@ func (s *Sesion) forja(args []string) Salida {
 		return Salida{Out: fmt.Sprintf("XP total: %d\n", s.Prog.XP)}
 	}
 	return Salida{Out: "uso: forja list | show [ID] | start ID | check [ID] | hint [ID] | reset [ID] | progreso\n"}
+}
+
+// extension es lo que un módulo del motor añade a la sesión.
+type extension interface {
+	comandos(s *Sesion)                // registra órdenes en el shell
+	sondear(sp probe.Spec) (any, bool) // resuelve las sondas propias (ok=false: no es suya)
+	preparar(m *mission.Mision)        // escenario al iniciar la misión
+	limpiar(m *mission.Mision)         // al reiniciar la misión
+	tick(d time.Duration)              // avance del reloj simulado
+}
+
+// extensiones y modulos los rellenan los archivos mod_*.go según la etiqueta de build.
+var (
+	extensiones []func(s *Sesion) extension
+	modulos     []string
+)
+
+// ModuloCompilado indica si este binario incluye el módulo (mission.Modulos).
+func ModuloCompilado(mod string) bool {
+	for _, m := range modulos {
+		if m == mod {
+			return true
+		}
+	}
+	return false
+}
+
+// Modulos devuelve los módulos compilados en este binario.
+func Modulos() []string { return append([]string(nil), modulos...) }
+
+func (s *Sesion) tick(d time.Duration) {
+	for _, e := range s.ext {
+		e.tick(d)
+	}
 }
